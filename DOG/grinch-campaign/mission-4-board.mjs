@@ -32,3 +32,20 @@ export function unlockSection(state,id,{test=false}={}){
  return {...state,section:Math.max(state.section,id)};
 }
 export function testPlaceAllowed(board,state,field){return field===null||fieldAccessible(board,state.section,field);}
+
+// Virtual safe waiting positions, only used if all available track fields at/after
+// the team checkpoint are occupied. They never alter the original track geometry.
+export function checkpointReserveOrigin(board,field){
+ if(!Number.isInteger(field)||field<2000)return null;
+ const n=Math.floor((field-2000)/10),slot=(field-2000)%10;
+ return board.checkpoints.includes(n)&&slot>=1&&slot<=6?n:null;
+}
+export function checkpointReservePosition(board,field){
+ const n=checkpointReserveOrigin(board,field);if(!n)return null;
+ const slot=(field-2000)%10,center=board.fields[n-1].position;
+ const reserved=[...board.fields.map(f=>f.position),...board.source.sideFields.map(f=>f.position),...Object.values(board.source.starts).flat(),...(board.source.enemies||[]),...(board.source.spawnPoints||[]),...board.source.prison.cells.map(c=>c.position)].filter(Boolean);
+ const candidates=[];
+ for(let y=24;y<=976;y+=32)for(let x=24;x<=976;x+=32){if(reserved.every(p=>Math.hypot(x-p.x,y-p.y)>=30))candidates.push({x,y});}
+ candidates.sort((a,b)=>Math.hypot(a.x-center.x,a.y-center.y)-Math.hypot(b.x-center.x,b.y-center.y)||a.y-b.y||a.x-b.x);
+ return candidates[slot-1]||null;
+}

@@ -1,6 +1,6 @@
-import {sectionOpen,unlockSection} from './mission-4-board.mjs?v=3';
-import {placeTestPiece} from './mission-4-cards.mjs?v=6';
-import {recordCheckpoints} from './mission-4-protection.mjs?v=2';
+import {sectionOpen,unlockSection,checkpointReserveOrigin} from './mission-4-board.mjs?v=8';
+import {placeTestPiece} from './mission-4-cards.mjs?v=7';
+import {recordCheckpoints} from './mission-4-protection.mjs?v=3';
 // Station assignment by anchor area, not the duplicate editor group ID.
 export function stations(board){return [1,2].map(section=>({section,door:board.sections[section-1].to+1,levers:board.source.sideFields.filter(f=>f.type==='lever'&&board.fields[f.anchor]?.section===section)}));}
 export function firstLeverPawn(board,state,lever){return state.pieces.find(p=>p.color===lever.owner&&p.field===1000+lever.id);}
@@ -8,8 +8,8 @@ export function heldFirstLever(board,state,pawn){return !state.portal1.closed&&s
 // Regroup only the trailing pawns, not the three lever holders or pawns already ahead.
 export function regroupAtSecondArea(board,state){
  const station=stations(board)[0],held=new Set(station.levers.map(f=>firstLeverPawn(board,state,f)?.id).filter(Boolean));
- const trailing=state.pieces.filter(p=>p.color!=='enemy'&&!held.has(p.id)&&(!p.field||p.field<=station.door)).sort((a,b)=>(b.field||0)-(a.field||0)||a.id.localeCompare(b.id));
- let pieces=state.pieces;
+ const trailing=state.pieces.filter(p=>p.color!=='enemy'&&!held.has(p.id)&&(!p.field||(checkpointReserveOrigin(board,p.field)||p.field)<=station.door)).sort((a,b)=>(b.field||0)-(a.field||0)||a.id.localeCompare(b.id));
+ let pieces=recordCheckpoints(board,state.pieces,state.pieces.find(p=>p.color!=='enemy').id,[station.door-1]);
  for(const p of trailing){
   const destination=board.fields.find(f=>f.section===2&&f.position&&f.number>station.door&&!pieces.some(q=>q.field===f.number||(q.position.x===f.position.x&&q.position.y===f.position.y)));
   if(!destination)break;
@@ -43,7 +43,7 @@ export function syncSecondLevers(board,state){
   const orderedLevers=[...station.levers].sort((a,b)=>a.position.x-b.position.x||a.position.y-b.position.y||a.id-b.id);
   const orderedTargets=[...targets].sort((a,b)=>a.position.x-b.position.x||a.position.y-b.position.y||a.id-b.id);
   const shots=orderedTargets.map((target,i)=>({targetId:target.id,leverId:orderedLevers[i%orderedLevers.length].id,origin:orderedLevers[i%orderedLevers.length].position}));
-  return {...opened,defeatedArchers:targets.map(t=>t.id),counterattack:{type:'lever-counterattack',station:2,leverIds:ids,origins:station.levers.map(f=>f.position),targets,shots}};
+  return {...opened,pieces:recordCheckpoints(board,opened.pieces,opened.pieces.find(p=>p.color!=='enemy').id,[station.door]),defeatedArchers:targets.map(t=>t.id),counterattack:{type:'lever-counterattack',station:2,leverIds:ids,origins:station.levers.map(f=>f.position),targets,shots}};
  }
  return next.length===state.leverActive.length&&next.every((id,i)=>id===state.leverActive[i])?state:{...state,leverActive:next};
 }

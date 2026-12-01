@@ -1,8 +1,8 @@
 // Linear Mission 4 board adapter; card semantics shared with classic DOG.
 import {dogCardSteps,dogCardChoices} from '../engine.js';
-import {fieldAccessible} from './mission-4-board.mjs?v=6';
-import {recordCheckpoints,respawnCaptured,isLeverProtected} from './mission-4-protection.mjs?v=2';
-import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=6';
+import {fieldAccessible,checkpointReserveOrigin,checkpointReservePosition} from './mission-4-board.mjs?v=8';
+import {recordCheckpoints,respawnCaptured,isLeverProtected} from './mission-4-protection.mjs?v=3';
+import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=7';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const at=(pieces,field,except)=>pieces.find(p=>p.id!==except&&p.field===field);
@@ -19,8 +19,8 @@ export function teamHelpActive(board,pieces,cards,section=board.unlockedSection?
 function movable(board,pieces,cards){
  return teamHelpActive(board,pieces,cards)?pieces.filter(p=>p.color!=='enemy'&&p.color!==SEATS[cards.current]&&sideLever(board,p.field)?.owner!=='all'):own(pieces,cards);
 }
-export const trackOrigin=(board,field)=>{const lever=sideLever(board,field);return lever?lever.anchor+1:field||0;};
-export const movementPosition=(board,field)=>sideLever(board,field)?.position??board.fields[field-1]?.position;
+export const trackOrigin=(board,field)=>{const lever=sideLever(board,field);return lever?lever.anchor+1:checkpointReserveOrigin(board,field)||field||0;};
+export const movementPosition=(board,field)=>sideLever(board,field)?.position??board.fields[field-1]?.position??checkpointReservePosition(board,field);
 function path(board,pieces,p,steps,seven=false,lever=null){
  if(!p||!Number.isInteger(steps)||!steps)return null;
  const startLever=sideLever(board,p.field),origin=trackOrigin(board,p.field);

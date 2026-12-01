@@ -1,7 +1,7 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=9';
-import {SEATS} from './mission-4-cards.mjs?v=4';
-import {stations,syncFirstLevers,syncSecondLevers,heldFirstLever,heldSecondLever} from './mission-4-levers.mjs?v=7';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=10';
+import {SEATS} from './mission-4-cards.mjs?v=7';
+import {stations,syncFirstLevers,syncSecondLevers,heldFirstLever,heldSecondLever} from './mission-4-levers.mjs?v=8';
 export function botExchange(cards){
  const value=t=>t==='joker'?50:t==='1/11'||t==='13'?25:t==='7'?20:t==='swap'?3:Number(t)||0;
  return [...cards.hands[cards.current]].sort((a,b)=>value(a.type)-value(b.type)||a.id-b.id)[0];

@@ -1,3 +1,4 @@
+import {checkpointReservePosition} from './mission-4-board.mjs?v=8';
 // Mission 4 card foundation: local, deterministic, no movement or reward effects.
 import {CARD_TYPES,makeDeck,dogCardsPerRound} from '../engine.js';
 export const TYPES=CARD_TYPES;
@@ -61,7 +62,7 @@ export function testChooseCard(s,seat,slot,type){
 }
 export function placeTestPiece(board,pieces,id,field){
  const pawn=pieces.find(p=>p.id===id);check(pawn,'Unbekannte Figur.');
- const pos=field===null?board.source.starts[pawn.color][Number(id.split('-').at(-1))-1]:board.fields[field-1]?.position??board.source.sideFields.find(f=>1000+f.id===field&&f.type==='lever'&&board.fields[f.anchor]?.position&&(f.owner==='all'?pawn.color!=='enemy':f.owner===pawn.color))?.position;
+ const pos=field===null?board.source.starts[pawn.color][Number(id.split('-').at(-1))-1]:board.fields[field-1]?.position??board.source.sideFields.find(f=>1000+f.id===field&&f.type==='lever'&&board.fields[f.anchor]?.position&&(f.owner==='all'?pawn.color!=='enemy':f.owner===pawn.color))?.position??(pawn.color==='enemy'?null:checkpointReservePosition(board,field));
  check(field===null||(Number.isInteger(field)&&field>=1&&pos),'Dieses Lauffeld ist noch nicht gesetzt.');
  check(pos,'Startplatz fehlt.');
  check(!pieces.some(p=>p.id!==id&&p.position.x===pos.x&&p.position.y===pos.y),'Das Feld ist schon durch eine Figur besetzt.');

@@ -1,5 +1,5 @@
 // Area 2: one deterministic turn tick; only unprotected track fields receive snowballs.
-import {isProtected,enemyHit} from './mission-4-protection.mjs?v=2';
+import {isProtected,enemyHit} from './mission-4-protection.mjs?v=3';
 const interval=rng=>1+Math.min(4,Math.max(0,Math.floor(rng()*5)));
 export function initSnow(board,state,turn,rng=Math.random){
  if(state.section<2||state.counterattack||state.snow2?.remaining!=null)return state;
