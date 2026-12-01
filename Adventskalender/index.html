@@ -94,7 +94,7 @@ const viewer=document.getElementById('viewer');
 const movie=document.getElementById('movie');
 const videoWrap=document.getElementById('videoWrap');
 const videoDownload=document.getElementById('videoDownload');
-function videoCandidates(day){return ['Adventskalender_Tuerchen_'+day+'_final.mp4','videos/'+String(day).padStart(2,'0')+'.mp4'];}
+function videoCandidates(day){if(day===1)return ['Adventskalender_Tuerchen_1_unter_25MB.mp4'];return ['Adventskalender_Tuerchen_'+day+'_final.mp4','videos/'+String(day).padStart(2,'0')+'.mp4'];}
 function resetDownload(){videoDownload.hidden=true;videoDownload.removeAttribute('href');videoDownload.removeAttribute('download');}
 let currentDay=0, opening=false, openingElement=null, noticeTimer;
 let preview = location.protocol==='file:' && new URLSearchParams(location.search).get('vorschau')==='1';
