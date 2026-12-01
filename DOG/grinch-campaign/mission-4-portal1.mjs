@@ -1,7 +1,7 @@
 // Portal 1: one additional AI seat, one card per three completed human turns.
 import {dogCardSteps,dogCardChoices,dogCardsPerRound} from '../engine.js';
 import {fillEnemyHand,useEnemyCard,closeEnemyHand,placeTestPiece} from './mission-4-cards.mjs?v=4';
-import {isProtected,respawnCaptured,recordCheckpoints} from './mission-4-protection.mjs?v=1';
+import {isProtected,respawnCaptured,recordCheckpoints} from './mission-4-protection.mjs?v=2';
 export const PORTAL_CAP=8;
 export const portalEntry=board=>board.fields.find(f=>f.section===1&&f.feature?.type==='spawn')?.number;
 export const portalEnemies=pieces=>pieces.filter(p=>p.color==='enemy');
@@ -37,6 +37,7 @@ export function enemyMoves(board,pieces,hand){
 }
 export function applyEnemyMove(board,pieces,m,section){
  const p=pieces.find(q=>q.id===m.id);
+ if((m.hits||[]).some(id=>isProtected(board,pieces.find(q=>q.id===id)))||(m.targetId&&isProtected(board,pieces.find(q=>q.id===m.targetId))))throw Error('Geschützte Figur darf nicht getroffen oder getauscht werden.');
  if(m.targetId){const q=pieces.find(x=>x.id===m.targetId);let n=pieces.map(x=>x.id===p.id?{...x,field:q.field,position:{...q.position}}:x.id===q.id?{...x,field:p.field,position:{...p.position}}:x);return recordCheckpoints(board,n,q.id,[p.field]);}
  let n=pieces;for(const id of m.hits)n=placeTestPiece(board,n,id,null);
  n=n.map(q=>q.id===p.id?{...q,field:m.to,position:{...board.fields[m.to-1].position}}:q);

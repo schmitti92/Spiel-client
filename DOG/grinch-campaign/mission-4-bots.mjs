@@ -1,5 +1,5 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=6';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=7';
 import {SEATS} from './mission-4-cards.mjs?v=4';
 import {stations,leverStatus,activateLever} from './mission-4-levers.mjs?v=4';
 export function botExchange(cards){

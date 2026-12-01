@@ -1,7 +1,7 @@
 // Linear Mission 4 board adapter; card semantics shared with classic DOG.
 import {dogCardSteps,dogCardChoices} from '../engine.js';
 import {fieldAccessible} from './mission-4-board.mjs?v=6';
-import {recordCheckpoints,respawnCaptured} from './mission-4-protection.mjs?v=1';
+import {recordCheckpoints,respawnCaptured,isLeverProtected} from './mission-4-protection.mjs?v=2';
 import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=5';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -25,7 +25,7 @@ function path(board,pieces,p,steps,seven=false,lever=null){
   const f=lever&&i===length?leverField(lever.id):origin+dir*(i-(startLever?1:0));
   if(lever&&i===length){const previous=route.at(-1)??origin;if(previous!==lever.anchor+1||!fieldExists(board,previous))return null;}
   else if(!fieldExists(board,f))return null;
-  const victim=at(pieces,f,p.id);if(victim&&(seven||i===length))captures.push(victim.id);
+  const victim=at(pieces,f,p.id);if(victim&&isLeverProtected(board,victim)){if(i===length)return null;}else if(victim&&(seven||i===length))captures.push(victim.id);
   route.push(f);
  }
  return {pieceId:p.id,to:route.at(-1),steps,path:route,captures:[...new Set(captures)]};
@@ -50,7 +50,7 @@ function candidates(board,pieces,cards,card,as){
  if(as==='7'){
   if(canSeven(board,pieces,cards,7))out.push({type:'seven',cardId:card.id,as});
  }else if(as==='swap'){
-  for(const p of own(pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
+  for(const p of own(pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&!isLeverProtected(board,q)&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
   if(!out.length)out.push({type:'emptySwap',cardId:card.id,as});
  }else for(const p of own(pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){for(const m of routes(board,pieces,p,steps))out.push({...m,type:'move',cardId:card.id,as});}
  return out;
