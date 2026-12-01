@@ -5,7 +5,7 @@ import {SNOW_TIMING,snowImpactAt,createSnowCamera} from './mission-4-snow-camera
 import {initSnow,snowTick,snowAttack} from './mission-4-snow.mjs?v=3';
 import {developerMove} from './mission-4-developer-move.mjs?v=6';
 import {soldier,portalMarker,portalSummary,combatVisuals,motionSeconds,drawCombatBurst,animateCombatMotion,snowman,drawSnowVolley,drawPrison} from './mission-4-enemy-visuals.mjs?v=8';
-import {sceneryPlan,winterBackdrop} from './mission-4-scenery.mjs?v=4';
+import {sceneryPlan,winterBackdrop} from './mission-4-scenery.mjs?v=5';
 import {compileBoard,createInspection,visibleField,COLOR_NAMES,sectionOpen,unlockSection,testPlaceAllowed,checkpointReserveOrigin} from './mission-4-board.mjs?v=9';
 import {stations,leverStatus,activateLever,doorOpen,syncFirstLevers,syncSecondLevers} from './mission-4-levers.mjs?v=8';
 import {createTouchViewport} from './mission-4-touch.mjs?v=1';
