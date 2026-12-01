@@ -2,7 +2,7 @@
 import {dogCardSteps,dogCardChoices} from '../engine.js';
 import {fieldAccessible} from './mission-4-board.mjs?v=6';
 import {recordCheckpoints,respawnCaptured} from './mission-4-protection.mjs?v=1';
-import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=4';
+import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=5';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const at=(pieces,field,except)=>pieces.find(p=>p.id!==except&&p.field===field);
@@ -10,19 +10,29 @@ const own=(pieces,cards)=>pieces.filter(p=>p.color===SEATS[cards.current]);
 const fieldExists=(board,n)=>fieldAccessible(board,board.unlockedSection??1,n);
 function sendHome(board,pieces,id){return placeTestPiece(board,pieces,id,null);}
 function relocate(board,pieces,id,to){return placeTestPiece(board,pieces,id,to);}
-function path(board,pieces,p,steps,seven=false){
- if(!p||!Number.isInteger(steps)||!steps||(p.field?!fieldExists(board,p.field):steps<0))return null;
- const origin=p.field||0;
- const route=[],captures=[];
- for(let i=1;i<=Math.abs(steps);i++){
-  const f=origin+Math.sign(steps)*i;if(!fieldExists(board,f))return null;
-  const victim=at(pieces,f,p.id);if(victim&&(seven||i===Math.abs(steps)))captures.push(victim.id);
+export const leverField=id=>1000+id;
+export const sideLever=(board,field)=>board.source.sideFields.find(f=>leverField(f.id)===field&&f.type==='lever'&&board.fields[f.anchor]?.section===1);
+export const trackOrigin=(board,field)=>{const lever=sideLever(board,field);return lever?lever.anchor+1:field||0;};
+export const movementPosition=(board,field)=>sideLever(board,field)?.position??board.fields[field-1]?.position;
+function path(board,pieces,p,steps,seven=false,lever=null){
+ if(!p||!Number.isInteger(steps)||!steps)return null;
+ const startLever=sideLever(board,p.field),origin=trackOrigin(board,p.field);
+ if(p.field?!fieldExists(board,origin):steps<0)return null;
+ const route=[],captures=[],length=Math.abs(steps),dir=Math.sign(steps);
+ if(lever&&(lever.owner!==p.color||lever.id===startLever?.id||at(pieces,leverField(lever.id),p.id)))return null;
+ if(lever&&length-(startLever?1:0)<1)return null;
+ for(let i=1;i<=length;i++){
+  const f=lever&&i===length?leverField(lever.id):origin+dir*(i-(startLever?1:0));
+  if(lever&&i===length){const previous=route.at(-1)??origin;if(previous!==lever.anchor+1||!fieldExists(board,previous))return null;}
+  else if(!fieldExists(board,f))return null;
+  const victim=at(pieces,f,p.id);if(victim&&(seven||i===length))captures.push(victim.id);
   route.push(f);
  }
  return {pieceId:p.id,to:route.at(-1),steps,path:route,captures:[...new Set(captures)]};
 }
+function routes(board,pieces,p,steps,seven=false){return [path(board,pieces,p,steps,seven),...board.source.sideFields.filter(f=>f.type==='lever'&&board.fields[f.anchor]?.section===1&&f.owner===p.color).map(f=>path(board,pieces,p,steps,seven,f))].filter(Boolean);}
 function applyRoute(board,pieces,m){const hits=m.captures||[];let n=pieces.filter(p=>!(p.color==='enemy'&&hits.includes(p.id)));for(const id of hits)if(n.some(p=>p.id===id))n=sendHome(board,n,id);n=relocate(board,n,m.pieceId,m.to);n=recordCheckpoints(board,n,m.pieceId,m.path||[m.to]);for(const id of hits)if(n.some(p=>p.id===id))n=respawnCaptured(board,n,id,board.unlockedSection??1);return n;}
-function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of own(pieces,cards))for(let n=1;n<=left;n++){const m=path(board,pieces,p,n,true);if(m)out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
+function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of own(pieces,cards))for(let n=1;n<=left;n++){for(const m of routes(board,pieces,p,n,true))out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
 function canSeven(board,pieces,cards,left,memo=new Map()){
  if(left===0)return true;
  const key=left+'|'+pieces.map(p=>p.id+':'+(p.field||0)+':'+(p.reachedCheckpoints||[]).join('.')).join(',');
@@ -33,7 +43,7 @@ function canSeven(board,pieces,cards,left,memo=new Map()){
 function sevenMoves(board,pieces,cards,left){const memo=new Map();return sevenCandidates(board,pieces,cards,left).filter(m=>canSeven(board,applyRoute(board,pieces,m),cards,left-m.steps,memo));}
 function starts(board,pieces,cards,card,as){
  if(as==='7')return [];
- return own(pieces,cards).filter(p=>!p.field).flatMap(p=>dogCardSteps(as).filter(n=>n>0).map(n=>path(board,pieces,p,n)).filter(Boolean).map(m=>({...m,type:'start',cardId:card.id,as})));
+ return own(pieces,cards).filter(p=>!p.field).flatMap(p=>dogCardSteps(as).filter(n=>n>0).flatMap(n=>routes(board,pieces,p,n)).map(m=>({...m,type:'start',cardId:card.id,as})));
 }
 function candidates(board,pieces,cards,card,as){
  const out=starts(board,pieces,cards,card,as);
@@ -42,7 +52,7 @@ function candidates(board,pieces,cards,card,as){
  }else if(as==='swap'){
   for(const p of own(pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
   if(!out.length)out.push({type:'emptySwap',cardId:card.id,as});
- }else for(const p of own(pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){const m=path(board,pieces,p,steps);if(m)out.push({...m,type:'move',cardId:card.id,as});}
+ }else for(const p of own(pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){for(const m of routes(board,pieces,p,steps))out.push({...m,type:'move',cardId:card.id,as});}
  return out;
 }
 export function houseRescueAllowed(board,pieces,cards){return false;}

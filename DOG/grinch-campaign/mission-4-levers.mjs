@@ -6,7 +6,7 @@ export function leverStatus(board,state,id){
  if(!lever)return {allowed:false,reason:'Unbekannter Hebel.'};
  if(!sectionOpen(state,station.section))return {allowed:false,reason:'Gebiet noch gesperrt.',lever,station};
  if(state.leverActive.includes(id))return {allowed:false,reason:'Hebel bereits aktiviert.',lever,station};
- const pawn=state.pieces.find(p=>p.color!=='enemy'&&p.field===lever.anchor+1&&(lever.owner==='all'||p.color===lever.owner));
+ const pawn=state.pieces.find(p=>p.color!=='enemy'&&(p.field===lever.anchor+1||(station.section===1&&p.field===1000+lever.id))&&(lever.owner==='all'||p.color===lever.owner));
  return {allowed:!!pawn,reason:pawn?'Hebel bereit.':'Passende Figur auf Feld '+(lever.anchor+1)+' benötigt.',pawn,lever,station};
 }
 export function activateLever(board,state,id,{test=false}={}){

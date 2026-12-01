@@ -61,7 +61,7 @@ export function testChooseCard(s,seat,slot,type){
 }
 export function placeTestPiece(board,pieces,id,field){
  const pawn=pieces.find(p=>p.id===id);check(pawn,'Unbekannte Figur.');
- const pos=field===null?board.source.starts[pawn.color][Number(id.split('-').at(-1))-1]:board.fields[field-1]?.position;
+ const pos=field===null?board.source.starts[pawn.color][Number(id.split('-').at(-1))-1]:board.fields[field-1]?.position??board.source.sideFields.find(f=>1000+f.id===field&&board.fields[f.anchor]?.section===1&&f.owner===pawn.color)?.position;
  check(field===null||(Number.isInteger(field)&&field>=1&&pos),'Dieses Lauffeld ist noch nicht gesetzt.');
  check(pos,'Startplatz fehlt.');
  check(!pieces.some(p=>p.id!==id&&p.position.x===pos.x&&p.position.y===pos.y),'Das Feld ist schon durch eine Figur besetzt.');

@@ -1,7 +1,7 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove} from './mission-4-movement.mjs?v=5';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=6';
 import {SEATS} from './mission-4-cards.mjs?v=4';
-import {stations,leverStatus,activateLever} from './mission-4-levers.mjs?v=3';
+import {stations,leverStatus,activateLever} from './mission-4-levers.mjs?v=4';
 export function botExchange(cards){
  const value=t=>t==='joker'?50:t==='1/11'||t==='13'?25:t==='7'?20:t==='swap'?3:Number(t)||0;
  return [...cards.hands[cards.current]].sort((a,b)=>value(a.type)-value(b.type)||a.id-b.id)[0];
@@ -23,12 +23,12 @@ function potential(board,state,pieces){
  for(const color of SEATS){
   const pawns=pieces.filter(p=>p.color===color),targets=goals(board,state,color);
   if(targets.length){
-   const ds=pawns.map(p=>Math.min(...targets.map(t=>Math.abs(t-(p.field||0))))).sort((a,b)=>a-b);
+   const ds=pawns.map(p=>Math.min(...targets.map(t=>Math.abs(t-trackOrigin(board,p.field))))).sort((a,b)=>a-b);
    value-=ds[0]*12+ds[1]*1.4;
    if(ds[0]===0)value+=320;
   }else{
    const pending=stations(board).filter(st=>st.section<=state.section).flatMap(st=>st.levers).filter(f=>!state.leverActive.includes(f.id)).map(f=>f.anchor+1);
-   for(const p of pawns){value+=(p.field||0)*.7;if(pending.includes(p.field))value-=100;}
+   for(const p of pawns){value+=trackOrigin(board,p.field)*.7;if(pending.includes(p.field))value-=100;}
   }
  }
  value-=pieces.filter(p=>p.color==='enemy').length*40;
@@ -37,22 +37,22 @@ function potential(board,state,pieces){
 function directScore(board,state,cards,m){
  if(['discard','discardDraw','emptySwap'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
- const color=SEATS[cards.current],targets=goals(board,state,color),origin=p.field||0;
- let s=(m.to-origin)*.6;
+ const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
+ let s=(destination-origin)*.6;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&side.owner===color)s+=900;
  if(m.type==='start')s+=4;
- if(targets.includes(m.to))s+=500;
+ if(targets.includes(destination))s+=500;
  if(targets.length){
   const dist=f=>Math.min(...targets.map(t=>Math.abs(t-f)));
-  const other=state.pieces.filter(q=>q.color===color&&q.id!==p.id).map(q=>dist(q.field||0));
-  const a=Math.min(dist(origin),...other),z=Math.min(dist(m.to),...other);
-  s+=(a-z)*15+(dist(origin)-dist(m.to))*2;
+  const other=state.pieces.filter(q=>q.color===color&&q.id!==p.id).map(q=>dist(trackOrigin(board,q.field)));
+  const a=Math.min(dist(origin),...other),z=Math.min(dist(destination),...other);
+  s+=(a-z)*15+(dist(origin)-dist(destination))*2;
   // A short reverse move or a split step can set up an exact landing.
   const rest=cards.hands[cards.current].filter(c=>c.id!==m.cardId);
-  if(rest.some(c=>c.type==='joker'||(c.type==='1/11'&&[1,11].some(n=>targets.includes(m.to+n)))||(c.type==='4'&&targets.includes(m.to-4))||targets.includes(m.to+Number(c.type))))s+=15;
+  if(rest.some(c=>c.type==='joker'||(c.type==='1/11'&&[1,11].some(n=>targets.includes(destination+n)))||(c.type==='4'&&targets.includes(destination-4))||targets.includes(destination+Number(c.type))))s+=15;
  }else{
   const pending=stations(board).filter(st=>st.section<=state.section).flatMap(st=>st.levers).filter(f=>!state.leverActive.includes(f.id)).map(f=>f.anchor+1);
-  if(pending.includes(origin)&&!pending.includes(m.to))s+=100;
-  if(pending.includes(m.to))s-=130;
+  if(pending.includes(origin)&&!pending.includes(destination))s+=100;
+  if(pending.includes(destination))s-=130;
  }
  for(const id of m.captures||[]){const q=state.pieces.find(x=>x.id===id);if(q?.color==='enemy')s+=75;else if(q)s-=100+(q.field||0)*3;}
  if(m.type==='swap'){
