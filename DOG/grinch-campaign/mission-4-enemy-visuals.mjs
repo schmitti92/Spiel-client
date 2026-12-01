@@ -60,3 +60,33 @@ export function animateCombatMotion(el,g,p,motion,delay=0){
  // Hold at previous location until the scheduled motion begins.
  if(delay>0)el('animateTransform',{attributeName:'transform',type:'translate',from:(points[0].x-p.x)+' '+(points[0].y-p.y),to:(points[0].x-p.x)+' '+(points[0].y-p.y),begin:'0s',dur:delay+'s',fill:'remove'},g);
 }
+
+/** Shaded 3D-look SVG snowmen on the six original enemy positions. */
+export function snowman(el,txt,p,id,parent,throwing=false,delay=0){
+ const g=el('g',{'data-detail':'Schneemann '+id,role:'button',tabindex:0,'aria-label':'Schneemann '+id},parent);
+ const local=el('g',{transform:'translate('+p.x+' '+p.y+')'},g),defs=el('defs',{},local),gradient=el('radialGradient',{id:'snowman-ice-'+id,cx:'30%',cy:'23%',r:'80%'},defs);
+ for(const [offset,color] of [['0%','#ffffff'],['48%','#e9f8ff'],['100%','#648eb4']])el('stop',{offset,'stop-color':color},gradient);
+ const fill='url(#snowman-ice-'+id+')';
+ el('ellipse',{cx:0,cy:15,rx:17,ry:5,fill:'#132a44','fill-opacity':.6},local);
+ el('circle',{cx:0,cy:4,r:15,fill,stroke:'#b9e8ff','stroke-width':1},local);
+ el('circle',{cx:0,cy:-12,r:12,fill,stroke:'#b9e8ff','stroke-width':1},local);
+ el('path',{d:'M-10 -25 H10 L8 -34 H-8 Z M-15 -25 H15 V-21 H-15 Z',fill:'#263042',stroke:'#9baac0','stroke-width':1},local);
+ el('path',{d:'M-10 -4 Q0 3 10 -4 L10 1 Q0 7 -10 1 Z M7 1 L12 10 L5 10 Z',fill:'#bf334c'},local);
+ for(const x of [-4,4])el('circle',{cx:x,cy:-14,r:1.9,fill:'#263042'},local);
+ el('path',{d:'M0 -12 L8 -9 L0 -9 Z',fill:'#f99736'},local);
+ for(const y of [5,11])el('circle',{cx:0,cy:y,r:1.8,fill:'#43516b'},local);
+ el('path',{d:'M-11 0 L-18 -9 M-18 -9 L-22 -13 M-18 -9 L-17 -15',stroke:'#88634b','stroke-width':2.4,'stroke-linecap':'round'},local);
+ const arm=el('g',{},local);el('path',{d:'M11 0 L19 -9 L23 -8',stroke:'#88634b','stroke-width':2.5,'stroke-linecap':'round'},arm);el('circle',{cx:21,cy:-11,r:5,fill:'#f6fcff',stroke:'#89cde9'},arm);
+ if(throwing)el('animateTransform',{attributeName:'transform',type:'rotate',values:'0 11 0;-45 11 0;50 11 0;0 11 0',keyTimes:'0;.25;.55;1',begin:delay+'s',dur:'.5s'},arm);
+ return g;
+}
+export function drawSnowVolley(el,txt,svg,fx){
+ for(const [i,shot] of fx.shots.entries()){
+  const start=fx.delay+.22+(i%6)*.035,ball=el('circle',{cx:0,cy:0,r:3.8,fill:'#f8fdff',stroke:'#9cddff','stroke-width':1,opacity:0,'pointer-events':'none'},svg);
+  const a=shot.from,z=shot.to;
+  el('animateMotion',{path:'M'+a.x+','+(a.y-8)+' Q'+((a.x+z.x)/2)+','+(Math.min(a.y,z.y)-55)+' '+z.x+','+z.y,begin:start+'s',dur:'.65s',fill:'freeze'},ball);
+  el('animate',{attributeName:'opacity',values:'0;1;1;0',keyTimes:'0;.08;.9;1',begin:start+'s',dur:'.75s',fill:'freeze'},ball);
+  const burst=el('circle',{cx:z.x,cy:z.y,r:4,fill:'none',stroke:shot.protected?'#74e6ff':'#f6fcff','stroke-width':2,opacity:0,'pointer-events':'none'},svg);
+  el('animate',{attributeName:'opacity',values:'0;1;0',begin:(start+.65)+'s',dur:'.35s',fill:'freeze'},burst);el('animate',{attributeName:'r',values:'4;13;18',begin:(start+.65)+'s',dur:'.35s',fill:'freeze'},burst);
+ }
+}

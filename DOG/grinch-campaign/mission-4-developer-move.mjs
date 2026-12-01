@@ -1,15 +1,15 @@
 // Local developer teleport: no card, turn, reward or network changes.
-import {placeTestPiece} from './mission-4-cards.mjs?v=5';
+import {placeTestPiece} from './mission-4-cards.mjs?v=6';
 import {unlockSection} from './mission-4-board.mjs?v=6';
 import {recordCheckpoints} from './mission-4-protection.mjs?v=2';
-import {sideLever,trackOrigin} from './mission-4-movement.mjs?v=7';
+import {sideLever,trackOrigin} from './mission-4-movement.mjs?v=8';
 export function developerMove(board,state,id,field){
  const pawn=state.pieces.find(p=>p.id===id);
  if(!pawn)throw Error('Wähle zuerst eine Figur.');
  const lever=sideLever(board,field),target=board.fields[field-1],origin=board.fields[pawn.field-1];
  if(field===null&&pawn.color==='enemy')throw Error('Portalgegner haben keinen Startplatz.');
  if(field!==null&&!target?.position&&!lever)throw Error('Dieses Spielfeld ist nicht angelegt.');
- if(lever&&lever.owner!==pawn.color)throw Error('Dieses Hebelfeld gehört einer anderen Farbe.');
+ if(lever&&(pawn.color==='enemy'||(lever.owner!=='all'&&lever.owner!==pawn.color)))throw Error('Dieses Hebelfeld gehört einer anderen Farbe.');
  let pieces=state.pieces;
  const occupant=field===null?null:pieces.find(p=>p.id!==id&&p.field===field);
  if(occupant){

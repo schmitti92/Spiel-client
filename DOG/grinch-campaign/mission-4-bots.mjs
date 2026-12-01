@@ -1,18 +1,13 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=7';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=8';
 import {SEATS} from './mission-4-cards.mjs?v=4';
-import {stations,leverStatus,activateLever,syncFirstLevers,heldFirstLever} from './mission-4-levers.mjs?v=6';
+import {stations,syncFirstLevers,syncSecondLevers,heldFirstLever,heldSecondLever} from './mission-4-levers.mjs?v=7';
 export function botExchange(cards){
  const value=t=>t==='joker'?50:t==='1/11'||t==='13'?25:t==='7'?20:t==='swap'?3:Number(t)||0;
  return [...cards.hands[cards.current]].sort((a,b)=>value(a.type)-value(b.type)||a.id-b.id)[0];
 }
 export function activateBotLevers(board,state,color){
- let n=syncFirstLevers(board,state);
- for(const st of stations(board).filter(st=>st.section!==1))for(const lever of st.levers){
-  const v=leverStatus(board,n,lever.id);
-  if(v.allowed&&v.pawn?.color===color)n=activateLever(board,n,lever.id);
- }
- return n;
+ return syncSecondLevers(board,syncFirstLevers(board,state));
 }
 
 // Prefer a coordinated approach to the next lever, not simply the longest move.
@@ -33,14 +28,16 @@ function potential(board,state,pieces){
  }
  value-=pieces.filter(p=>p.color==='enemy').length*40;
  if(!state.portal1.closed)value+=pieces.filter(p=>heldFirstLever(board,state,p)).length*1500;
+ if(state.section>=2&&!state.counterattack)value+=pieces.filter(p=>heldSecondLever(board,state,p)).length*1800;
  return value;
 }
 function directScore(board,state,cards,m){
  if(['discard','discardDraw','emptySwap'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
  const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
- let s=(destination-origin)*.6;if(heldFirstLever(board,state,p)&&m.to!==p.field)s-=4000;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&side.owner===color)s+=900;
+ let s=(destination-origin)*.6;if((heldFirstLever(board,state,p)||heldSecondLever(board,state,p))&&m.to!==p.field)s-=4000;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&(side.owner===color||side.owner==='all'))s+=900;
  if(m.type==='start')s+=4;
+ if(state.section===2&&!state.counterattack){s+=(Math.abs(125-origin)-Math.abs(125-destination))*12;if(board.safeFields.includes(m.to))s+=state.snow2?.remaining===1?150:30;}
  if(targets.includes(destination))s+=500;
  if(targets.length){
   const dist=f=>Math.min(...targets.map(t=>Math.abs(t-f)));
@@ -87,11 +84,12 @@ function splitScore(board,state,cards,m){
  return best-1;
 }
 export function chooseBotMove(board,state,cards){
- const all=legalMoves(board,state.pieces,cards,state.section);
- const staying=all.filter(m=>m.pieceId&&!heldFirstLever(board,state,state.pieces.find(p=>p.id===m.pieceId)));
- const moves=staying.length?all.filter(m=>!m.pieceId||!heldFirstLever(board,state,state.pieces.find(p=>p.id===m.pieceId))):all;
+ const all=legalMoves(board,state.pieces,cards,state.section);const hold=all.filter(m=>m.type==='hold');if(hold.length)return hold.sort((a,b)=>{const rank=id=>{const t=cards.hands[cards.current].find(c=>c.id===id)?.type;return t==='joker'?50:t==='swap'?0:Number(t)||20;};return rank(a.cardId)-rank(b.cardId);})[0];
+ const held=p=>heldFirstLever(board,state,p)||heldSecondLever(board,state,p);
+ const staying=all.filter(m=>m.pieceId&&!held(state.pieces.find(p=>p.id===m.pieceId)));
+ const moves=staying.length?all.filter(m=>!m.pieceId||!held(state.pieces.find(p=>p.id===m.pieceId))):all;
  const color=SEATS[cards.current],friendly=m=>!(m.captures||[]).some(id=>state.pieces.some(p=>p.id===id&&p.color!=='enemy'));
- const ready=m=>{const lever=sideLever(board,m.to);return lever&&lever.owner===color&&!state.leverActive.includes(lever.id)&&friendly(m);};
+ const ready=m=>{const lever=sideLever(board,m.to);return lever&&(lever.owner===color||lever.owner==='all')&&!state.leverActive.includes(lever.id)&&friendly(m);};
  const direct=moves.filter(ready);
  if(direct.length)return direct.sort((a,b)=>directScore(board,state,cards,b)-directScore(board,state,cards,a))[0];
  if(!goals(board,state,color).length){
