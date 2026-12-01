@@ -68,3 +68,6 @@ Sobald eine Spielerfigur einen Checkpoint erreicht oder passiert, gilt dieser Fo
 
 ## Gebiet 3 – Befreiung ohne Zwischenboss
 Nach Öffnung des Höhlengebiets startet pro abgeschlossenem Spielerzug ein Gegner auf 156; bestehende Gegner marschieren jeweils ein Feld rückwärts bis 128 und verschwinden dann. Treffer nutzen Team-Checkpoint-Rückkehr. Feld 156 ist nur mit exakter Laufzahl erreichbar, bei geteilter Sieben werden sämtliche Schritte eingesetzt; Tauschen oder Respawn auf das Ziel ist nicht zulässig. Beim ersten abgeschlossenen Zug mit einer Figur auf 156 endet die lokale Mission, alle Gegner verschwinden, das Gefängnis öffnet animiert und neun Gefangene werden als gerettet erfasst. Kein Boss, keine Serverbelohnungen. Die vier unangelegten Felder 157–160 werden nicht verwendet.
+
+## Optikpaket 1 – gemeinsames Winter-Designsystem
+Rein visuelle Schicht: gemeinsame Frost-/Gold-/Schieferpalette, schattierte Laufsteine und Wege, gezeichnete Schilde, Fahnen, Tore (offen/geschlossen), Hebel (aktiv/inaktiv), nummerierte Spielfiguren. SVG-Elemente verwenden gemeinsame Verläufe und erhalten die bisherigen interaktiven Gruppen, Positionen, Markierungen und Animationen. Schlichte Testansicht bleibt umschaltbar. Gebietsspezifische Landschaften und Inszenierung folgen in separaten Paketen.

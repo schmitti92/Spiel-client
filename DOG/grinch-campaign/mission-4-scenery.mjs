@@ -1,4 +1,4 @@
-// Temporary procedural winter scenery. No coordinates or rules are changed.
+// Shared winter terrain foundation. No coordinates or rules are changed.
 // All decoration is below the real interactive board and clipped to the revealed region.
 const pts=a=>a.map(p=>p.x+','+p.y).join(' ');
 function inside(p,poly){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)yes=!yes;}return yes;}
@@ -10,10 +10,10 @@ export function sceneryPlan(board){
 }
 export function winterBackdrop(el,svg,defs,board,state,plan){
  const gradient=(id,stops)=>{const g=el('linearGradient',{id,x1:'0%',y1:'0%',x2:'75%',y2:'100%'},defs);for(const [offset,color] of stops)el('stop',{offset,'stop-color':color},g);};
- gradient('m4-ocean',[['0%','#101d32'],['50%','#244854'],['100%','#10283b']]);
- gradient('m4-land1',[['0%','#294e41'],['55%','#183e34'],['100%','#0d2828']]);
- gradient('m4-land2',[['0%','#9ad4e5'],['55%','#467f9f'],['100%','#204a70']]);
- gradient('m4-land3',[['0%','#695462'],['55%','#493944'],['100%','#292b3a']]);
+ gradient('m4-ocean',[['0%','#111e30'],['50%','#263c4b'],['100%','#10212f']]);
+ gradient('m4-land1',[['0%','#54756f'],['55%','#31534c'],['100%','#1c363a']]);
+ gradient('m4-land2',[['0%','#78afc2'],['55%','#426e8c'],['100%','#263e5c']]);
+ gradient('m4-land3',[['0%','#52596e'],['55%','#343d53'],['100%','#202939']]);
  gradient('m4-stone',[['0%','#fff8e7'],['100%','#b8bfc0']]);
  gradient('m4-shield',[['0%','#519ec6'],['100%','#214972']]);
  gradient('m4-fogland',[['0%','#435464'],['100%','#202b3a']]);
@@ -23,7 +23,7 @@ export function winterBackdrop(el,svg,defs,board,state,plan){
  for(const z of plan){const visible=state.revealAll||z.id<=state.section;const clip=el('clipPath',{id:'m4-terrain-'+z.id},defs);el('polygon',{points:pts(z.polygon)},clip);
  el('polygon',{points:pts(z.polygon),fill:visible?'url(#m4-land'+z.id+')':'url(#m4-fogland)',stroke:visible?['#90b5a3','#b7e2f5','#b5a09e'][z.id-1]:'#667786','stroke-width':6,'stroke-linejoin':'round'},backdrop);
  const layer=el('g',{'clip-path':'url(#m4-terrain-'+z.id+')'},backdrop);
- for(let i=0;i<420;i++){const x=(i*137.53+z.id*51)%1000,y=(i*219.71+z.id*97)%1000;if(visible){el('circle',{cx:x,cy:y,r:0.65+(i%4)*.28,fill:'#e4f4fa','fill-opacity':z.id===2?.46:.28},layer);if(z.id===2&&i%11===0)el('path',{d:'M'+x+' '+y+' l14 -8 12 5 17 -13',fill:'none',stroke:'#d0f3ff','stroke-opacity':.26,'stroke-width':1.4},layer);}else if(i%18===0)el('ellipse',{cx:x,cy:y,rx:65,ry:21,fill:'#a8b6c6','fill-opacity':.10},layer);}
+ for(let i=0;i<260;i++){const x=(i*137.53+z.id*51)%1000,y=(i*219.71+z.id*97)%1000;if(visible){el('circle',{cx:x,cy:y,r:0.65+(i%4)*.28,fill:'#e4f4fa','fill-opacity':z.id===2?.46:.28},layer);if(z.id===2&&i%11===0)el('path',{d:'M'+x+' '+y+' l14 -8 12 5 17 -13',fill:'none',stroke:'#d0f3ff','stroke-opacity':.26,'stroke-width':1.4},layer);}else if(i%18===0)el('ellipse',{cx:x,cy:y,rx:65,ry:21,fill:'#a8b6c6','fill-opacity':.10},layer);}
  if(!visible)continue;
  for(const a of z.items){const g=el('g',{transform:'translate('+a.x+' '+a.y+') scale('+(a.size/18)+')'},layer);el('ellipse',{cx:3,cy:12,rx:16,ry:6,fill:'#0b2030','fill-opacity':.38},g);
  if(a.kind==='tree'){el('rect',{x:-2,y:5,width:4,height:12,rx:1,fill:'#655045'},g);for(const [y,w] of [[-23,9],[-13,13],[-3,17]]){el('path',{d:'M0 '+y+' L'+(-w)+' '+(y+20)+' L'+w+' '+(y+20)+' Z',fill:'#133f38',stroke:'#092d2c','stroke-width':.7},g);el('path',{d:'M0 '+y+' L'+(-w*.7)+' '+(y+13)+' L-3 '+(y+10)+' L3 '+(y+15)+' L'+(w*.7)+' '+(y+13)+' Z',fill:'#d7e9ea','fill-opacity':.9},g);}if(a.variant>.76)for(const [x,y] of [[-6,1],[5,-7],[9,9]])el('circle',{cx:x,cy:y,r:1.8,fill:'#ffda85'},g);}
