@@ -1,3 +1,4 @@
+import {SNOW_TIMING,snowStagger,snowImpactAt} from './mission-4-snow-camera.mjs?v=1';
 // Portal soldiers are distinct from boss and ranged units. Coordinates are unchanged.
 export function soldier(el,txt,p,id,parent,detail=''){
  const g=el('g',{'data-detail':detail||'Portalgegner G'+id,role:'button',tabindex:0,'aria-label':detail||'Portalgegner G'+id,class:'m4-enemy-token'},parent);
@@ -75,18 +76,48 @@ export function snowman(el,txt,p,id,parent,throwing=false,delay=0){
  for(const x of [-4,4])el('circle',{cx:x,cy:-14,r:1.9,fill:'#263042'},local);
  el('path',{d:'M0 -12 L8 -9 L0 -9 Z',fill:'#f99736'},local);
  for(const y of [5,11])el('circle',{cx:0,cy:y,r:1.8,fill:'#43516b'},local);
- el('path',{d:'M-11 0 L-18 -9 M-18 -9 L-22 -13 M-18 -9 L-17 -15',stroke:'#88634b','stroke-width':2.4,'stroke-linecap':'round'},local);
- const arm=el('g',{},local);el('path',{d:'M11 0 L19 -9 L23 -8',stroke:'#88634b','stroke-width':2.5,'stroke-linecap':'round'},arm);el('circle',{cx:21,cy:-11,r:5,fill:'#f6fcff',stroke:'#89cde9'},arm);
- if(throwing)el('animateTransform',{attributeName:'transform',type:'rotate',values:'0 11 0;-45 11 0;50 11 0;0 11 0',keyTimes:'0;.25;.55;1',begin:delay+'s',dur:'.5s'},arm);
+ for(const side of [-1,1]){
+  const arm=el('g',{},local),pivot=side*11,ball=el('circle',{cx:side*21,cy:-11,r:5.7,fill:'#f6fcff',stroke:'#89cde9','stroke-width':1},arm);
+  el('path',{d:'M'+pivot+' 0 L'+side*19+' -9 L'+side*23+' -8',stroke:'#88634b','stroke-width':2.5,'stroke-linecap':'round'},arm);
+  el('circle',{cx:side*19.7,cy:-12.7,r:1.8,fill:'white'},arm);
+  if(throwing){const stagger=snowStagger(id);
+   el('animateTransform',{attributeName:'transform',type:'rotate',values:'0 '+pivot+' 0;'+(-side*58)+' '+pivot+' 0;'+(side*76)+' '+pivot+' 0;0 '+pivot+' 0',keyTimes:'0;.49;.72;1',begin:(delay+SNOW_TIMING.windup+stagger)+'s',dur:'.75s',fill:'freeze'},arm);
+   el('animate',{attributeName:'opacity',values:'1;0;0;1',keyTimes:'0;.03;.9;1',begin:(delay+SNOW_TIMING.release+stagger)+'s',dur:'1.4s',fill:'freeze'},ball);
+  }
+ }
+ if(throwing)el('animateTransform',{attributeName:'transform',type:'translate',additive:'sum',values:'0 0;0 -5;0 2;0 0',keyTimes:'0;.4;.7;1',begin:(delay+SNOW_TIMING.windup+snowStagger(id))+'s',dur:'.8s',fill:'remove'},local);
  return g;
 }
+// Two long visible flights per snowman, plus a short falling snowball and
+// a powder puff at each remaining vulnerable field. No protected target is supplied.
+export function primarySnowShots(shots){
+ const grouped=new Map();
+ for(const shot of shots){if(shot.protected)continue;if(!grouped.has(shot.enemyId))grouped.set(shot.enemyId,[]);grouped.get(shot.enemyId).push(shot);}
+ const primary=[];
+ for(const group of grouped.values()){
+  const ordered=[...group].sort((a,b)=>Math.hypot(a.to.x-a.from.x,a.to.y-a.from.y)-Math.hypot(b.to.x-b.from.x,b.to.y-b.from.y));
+  primary.push({...ordered[0],hand:-1});if(ordered.length>1)primary.push({...ordered.at(-1),hand:1});
+ }
+ return primary;
+}
 export function drawSnowVolley(el,txt,svg,fx){
- for(const [i,shot] of fx.shots.entries()){
-  const start=fx.delay+.22+(i%6)*.035,ball=el('circle',{cx:0,cy:0,r:3.8,fill:'#f8fdff',stroke:'#9cddff','stroke-width':1,opacity:0,'pointer-events':'none'},svg);
-  const a=shot.from,z=shot.to;
-  el('animateMotion',{path:'M'+a.x+','+(a.y-8)+' Q'+((a.x+z.x)/2)+','+(Math.min(a.y,z.y)-55)+' '+z.x+','+z.y,begin:start+'s',dur:'.65s',fill:'freeze'},ball);
-  el('animate',{attributeName:'opacity',values:'0;1;1;0',keyTimes:'0;.08;.9;1',begin:start+'s',dur:'.75s',fill:'freeze'},ball);
-  const burst=el('circle',{cx:z.x,cy:z.y,r:4,fill:'none',stroke:shot.protected?'#74e6ff':'#f6fcff','stroke-width':2,opacity:0,'pointer-events':'none'},svg);
-  el('animate',{attributeName:'opacity',values:'0;1;0',begin:(start+.65)+'s',dur:'.35s',fill:'freeze'},burst);el('animate',{attributeName:'r',values:'4;13;18',begin:(start+.65)+'s',dur:'.35s',fill:'freeze'},burst);
+ const primary=new Map(primarySnowShots(fx.shots).map(s=>[s.field,s]));
+ const layer=el('g',{'pointer-events':'none','aria-hidden':'true'},svg);
+ for(const shot of fx.shots){
+  if(shot.protected)continue;
+  const z=shot.to,impact=fx.delay+snowImpactAt(shot.field),lead=primary.get(shot.field),start=lead?fx.delay+SNOW_TIMING.release+snowStagger(shot.enemyId):impact-.28;
+  const a=lead?{x:shot.from.x+lead.hand*21,y:shot.from.y-11}:{x:z.x-9,y:z.y-40};
+  const dur=Math.max(.12,impact-start),ball=el('g',{opacity:0},layer);
+  el('circle',{cx:0,cy:0,r:lead?5.8:4.1,fill:'#f8fdff',stroke:'#9cddff','stroke-width':1.2},ball);
+  el('circle',{cx:-1.6,cy:-1.6,r:1.7,fill:'white'},ball);
+  el('animateMotion',{path:'M'+a.x+','+a.y+' Q'+((a.x+z.x)/2)+','+(Math.min(a.y,z.y)-(lead?65:10))+' '+z.x+','+z.y,begin:start+'s',dur:dur+'s',fill:'freeze'},ball);
+  el('animate',{attributeName:'opacity',values:'0;1;1;0',keyTimes:'0;.06;.94;1',begin:start+'s',dur:dur+'s',fill:'freeze'},ball);
+  const puff=el('g',{opacity:0},layer);
+  el('circle',{cx:z.x,cy:z.y,r:4,fill:'none',stroke:'#d5f3ff','stroke-width':2},puff);
+  for(let k=0;k<5;k++){const a=k*Math.PI*2/5;el('circle',{cx:z.x+Math.cos(a)*7,cy:z.y+Math.sin(a)*7,r:3.3,fill:'#f5fcff'},puff);}
+  el('animate',{attributeName:'opacity',values:'0;1;.7;0',keyTimes:'0;.14;.5;1',begin:impact+'s',dur:'.45s',fill:'freeze'},puff);
+  el('animateTransform',{attributeName:'transform',type:'translate',values:'0 0;0 -4;0 -10',begin:impact+'s',dur:'.45s',fill:'freeze'},puff);
+  const ring=el('circle',{cx:z.x,cy:z.y,r:4,fill:'none',stroke:'#b6eaff','stroke-width':2,opacity:0},layer);
+  el('animate',{attributeName:'opacity',values:'0;1;0',begin:impact+'s',dur:'.42s',fill:'freeze'},ring);el('animate',{attributeName:'r',values:'4;13;18',begin:impact+'s',dur:'.42s',fill:'freeze'},ring);
  }
 }

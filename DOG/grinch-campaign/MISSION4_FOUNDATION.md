@@ -59,3 +59,6 @@ H4–H9 sind neutrale Seitenfelder (Anschluss 125). Alle sechs Figuren müssen g
 
 ## Teamhilfe in Gebiet 2
 Sobald beide eigenen Figuren auf H4–H9 stehen, steuert der aktive Spieler mit seinen eigenen Karten freie Figuren der Mitspieler. Bereits besetzte Hebel bleiben dabei geschützt. Karten ohne legalen Teamhilfezug dürfen abgelegt werden. Gilt auch für Joker und geteilte Sieben; Zugreihenfolge und Countdown bleiben unverändert.
+
+## Schneeball-Kamerasequenz
+Beim Angriff zeigt der Countdown 0. Etwa vier Sekunden: sanfte Kamerafahrt auf die sechs Schneemänner, beide Arme holen aus und werfen, zwölf sichtbare Hauptflugbahnen, herauszoomende Kamera und zeitversetzte Einschlagwelle auf 51 ungeschützten Lauffeldern. 36 Schutzfelder und alle Hebel werden nicht beschossen. Treffer-Rückkehr beginnt beim Einschlag des jeweiligen Feldes. Eingaben/KI warten bis zur Wiederherstellung des exakten vorigen viewBox; reduzierte Bewegung überspringt Kamerafahrt/Animation. Keine Änderung der Angriffshäufigkeit oder Netzwerkzugriffe.
