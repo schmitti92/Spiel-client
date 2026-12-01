@@ -71,3 +71,6 @@ Nach Öffnung des Höhlengebiets startet pro abgeschlossenem Spielerzug ein Gegn
 
 ## Optikpaket 1 – gemeinsames Winter-Designsystem
 Rein visuelle Schicht: gemeinsame Frost-/Gold-/Schieferpalette, schattierte Laufsteine und Wege, gezeichnete Schilde, Fahnen, Tore (offen/geschlossen), Hebel (aktiv/inaktiv), nummerierte Spielfiguren. SVG-Elemente verwenden gemeinsame Verläufe und erhalten die bisherigen interaktiven Gruppen, Positionen, Markierungen und Animationen. Schlichte Testansicht bleibt umschaltbar. Gebietsspezifische Landschaften und Inszenierung folgen in separaten Paketen.
+
+## Optikpaket 2 – Gebiet 1: verschneiter Bergwald
+Gebiet 1 erhält frostige Bodenflächen, schattierte verschneite Tannen und Felsen, ein beleuchtetes Startlager mit sechs farbigen Sockeln und Lagerfeuer, farbcodierte Runenringe an H1–H3, einen steinernen Torbogen mit offenen/geschlossenen Leuchten und ein grünes, rotierendes Runenportal. Alle Dekorationen liegen unterhalb der Lauffelder, bleiben nicht interaktiv und sind auf Gebiet 1 begrenzt. Das Portal verschwindet weiterhin vollständig nach erfolgreicher Hebelstation. Keine Regeländerungen.
