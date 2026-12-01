@@ -13,7 +13,31 @@ export function activateBotLevers(board,state,color){
 // Prefer a coordinated approach to the next lever, not simply the longest move.
 // The potential accounts for *all* player colors, including swap consequences.
 function goals(board,state,color){return stations(board).filter(st=>st.section<=state.section).flatMap(st=>st.levers).filter(f=>!state.leverActive.includes(f.id)&&(f.owner==='all'||f.owner===color)).map(f=>f.anchor+1);}
+function secondArea(board,state){return state.section===2&&!state.counterattack;}
+function snowPawnValue(board,state,pawn,field=pawn.field,path=[]){
+ if(sideLever(board,field)?.owner==='all')return 3300;
+ const n=trackOrigin(board,field),progress=125-Math.abs(125-n);
+ let value=progress*12;
+ if(board.safeFields.includes(field)||sideLever(board,field))return value+18;
+ if(board.fields[field-1]?.section===2){
+  const checkpoint=Math.max(0,...(pawn.reachedCheckpoints||[]),...path.filter(f=>board.checkpoints.includes(f)));
+  const loss=Math.max(0,n-checkpoint);
+  const countdown=state.snow2?.remaining??3;
+  value-=loss===0?8:countdown<=3?60+loss*18:12+loss*3;
+ }
+ return value;
+}
+function snowMoveScore(board,state,p,m){
+ let value=snowPawnValue(board,state,p,m.to,m.path||[])-snowPawnValue(board,state,p);
+ for(const id of m.captures||[]){const q=state.pieces.find(x=>x.id===id);if(q&&q.color!=='enemy')value-=500+Math.max(0,trackOrigin(board,q.field))*5;}
+ if(m.type==='swap'){
+  const q=state.pieces.find(x=>x.id===m.targetId);
+  if(q&&q.color!=='enemy')value+=snowPawnValue(board,state,q,p.field,[p.field])-snowPawnValue(board,state,q)-35;
+ }
+ return value;
+}
 function potential(board,state,pieces){
+ if(secondArea(board,state))return pieces.filter(p=>p.color!=='enemy').reduce((sum,p)=>sum+snowPawnValue(board,state,p),0);
  let value=0;
  for(const color of SEATS){
   const pawns=pieces.filter(p=>p.color===color),targets=goals(board,state,color);
@@ -34,10 +58,10 @@ function potential(board,state,pieces){
 function directScore(board,state,cards,m){
  if(['discard','discardDraw','emptySwap'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
+ if(secondArea(board,state))return snowMoveScore(board,state,p,m);
  const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
  let s=(destination-origin)*.6;if((heldFirstLever(board,state,p)||heldSecondLever(board,state,p))&&m.to!==p.field)s-=4000;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&(side.owner===color||side.owner==='all'))s+=900;
  if(m.type==='start')s+=4;
- if(state.section===2&&!state.counterattack){s+=(Math.abs(125-origin)-Math.abs(125-destination))*12;if(board.safeFields.includes(m.to))s+=state.snow2?.remaining===1?150:30;}
  if(targets.includes(destination))s+=500;
  if(targets.length){
   const dist=f=>Math.min(...targets.map(t=>Math.abs(t-f)));
@@ -76,10 +100,10 @@ function splitScore(board,state,cards,m){
   let value=potential(board,state,result.pieces)-potential(board,state,state.pieces);
   if(remaining){
    const tail=legalMoves(board,result.pieces,result.cards,state.section);
-   const whole=tail.filter(t=>t.steps===remaining);
+   const whole=tail.filter(t=>t.steps===remaining||sideLever(board,t.to)?.owner==='all');
    for(const t of whole){const f=applyMove(board,result.pieces,result.cards,t,state.section);value=Math.max(value,potential(board,state,f.pieces)-potential(board,state,state.pieces));}
   }
-  best=Math.max(best,value+x.s*.35);
+  best=Math.max(best,value+(secondArea(board,state)?0:x.s*.35));
  }
  return best-1;
 }
