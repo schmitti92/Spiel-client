@@ -56,6 +56,9 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 .video-message { padding:18px; text-align:center; font-size:clamp(14px,3vw,19px); color:#fff3dc; max-width:90%; }
 #door-notice { position:fixed; z-index:40; bottom:max(20px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; background:#142236ee; border:1px solid #efce88; border-radius:14px; padding:12px 18px; color:#fff3dc; font-size:14px; text-align:center; box-shadow:0 6px 20px #0007; pointer-events:none; }
 #door-notice[hidden] {display:none;}
+.video-download { align-self:center; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:12px 22px; border:1px solid #ffdfa3b0; border-radius:14px; background:linear-gradient(135deg,#81572f,#503720); color:#fff5da; text-decoration:none; font-weight:700; font-size:15px; box-shadow:0 6px 20px #0005; }
+.video-download[hidden] { display:none; }
+.video-download:hover,.video-download:focus-visible { background:#916438; outline:2px solid #ffdf93; outline-offset:3px; }
 </style>
 </head>
 <body>
@@ -72,6 +75,7 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
       <div class="video-placeholder"><div class="video-message" role="status" id="videoMessage">Das Video wird geladen …</div></div>
       <video id="movie" controls playsinline preload="metadata" aria-label="Familienvideo"></video>
     </div>
+    <a id="videoDownload" class="video-download" hidden download><span aria-hidden="true">↓</span> Video herunterladen (MP4)</a>
     <article class="wish"><p id="wish"></p></article>
     <article class="verse"><p id="verse"></p><small id="reference"></small></article>
   </div>
@@ -89,6 +93,9 @@ const map=document.getElementById('touchmap');
 const viewer=document.getElementById('viewer');
 const movie=document.getElementById('movie');
 const videoWrap=document.getElementById('videoWrap');
+const videoDownload=document.getElementById('videoDownload');
+function videoCandidates(day){return ['Adventskalender_Tuerchen_'+day+'_final.mp4','videos/'+String(day).padStart(2,'0')+'.mp4'];}
+function resetDownload(){videoDownload.hidden=true;videoDownload.removeAttribute('href');videoDownload.removeAttribute('download');}
 let currentDay=0, opening=false, openingElement=null, noticeTimer;
 let preview = location.protocol==='file:' && new URLSearchParams(location.search).get('vorschau')==='1';
 if(new URLSearchParams(location.search).get('debug')==='1') document.body.classList.add('debug');
@@ -159,7 +166,9 @@ function tryOpen(door,element){
   },window.matchMedia('(prefers-reduced-motion: reduce)').matches?25:830);
 }
 function openPage(day){
+  if(!unlocked(day))return;
   currentDay=day;
+  resetDownload();
   const entry=DAYS[day-1];
   document.getElementById('door-date').textContent=day+'. Dezember '+YEAR;
   document.getElementById('door-title').textContent=entry.title;
@@ -172,17 +181,44 @@ function openPage(day){
   movie.pause();movie.removeAttribute('src');movie.load();
   const videoMessage=document.getElementById('videoMessage');
   videoMessage.textContent='Das Video wird geladen …';
-  movie.onloadedmetadata=()=>{if(currentDay===day)videoWrap.classList.add('ready');};
-  movie.onerror=()=>{if(currentDay!==day)return;videoWrap.classList.remove('ready');videoMessage.textContent='Das Familienvideo ist noch nicht verfügbar.';};
-  movie.src='videos/'+String(day).padStart(2,'0')+'.mp4';
-  movie.load();
+  const candidates=videoCandidates(day);
+  let candidateIndex=0;
+  function showDownload(path){
+    videoDownload.href=path;
+    videoDownload.download='Adventskalender_Tuerchen_'+day+'.mp4';
+    videoDownload.hidden=false;
+  }
+  function loadCandidate(){
+    if(currentDay!==day)return;
+    const path=candidates[candidateIndex];
+    if(!path){videoMessage.textContent='Das Familienvideo ist noch nicht verfügbar.';return;}
+    movie.onloadedmetadata=()=>{
+      if(currentDay!==day)return;
+      videoWrap.classList.add('ready');
+      showDownload(path);
+    };
+    movie.onerror=()=>{
+      if(currentDay!==day)return;
+      videoWrap.classList.remove('ready');
+      if(!videoDownload.hidden){
+        videoMessage.textContent='Das Video kann hier nicht abgespielt werden. Du kannst es herunterladen.';
+        return;
+      }
+      candidateIndex++;
+      loadCandidate();
+    };
+    if(day===1&&candidateIndex===0&&location.protocol!=='file:')showDownload(path);
+    movie.src=path;
+    movie.load();
+  }
+  loadCandidate();
   viewer.hidden=false;
   viewer.scrollTop=0;
   document.getElementById('close').focus();
   try {localStorage.setItem('advent-family-opened-'+YEAR+'-'+day,'1');}catch(e){}
 }
 function closePage(){
-  currentDay=0;movie.onerror=null;movie.onloadedmetadata=null;
+  currentDay=0;resetDownload();movie.onerror=null;movie.onloadedmetadata=null;
   movie.pause();movie.removeAttribute('src');movie.load();
   viewer.hidden=true;
   if(openingElement)openingElement.focus();
