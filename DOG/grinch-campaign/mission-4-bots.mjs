@@ -37,7 +37,7 @@ function snowMoveScore(board,state,p,m){
  return value;
 }
 function potential(board,state,pieces){
- if(state.section===3){const fields=pieces.filter(p=>p.color!=='enemy').map(p=>trackOrigin(board,p.field)).sort((a,b)=>b-a);return fields[0]*35+fields.slice(1).reduce((a,b)=>a+b,0)*2+(fields[0]===156?100000:0);}
+ if(state.section===3){const fields=pieces.filter(p=>p.color!=='enemy').map(p=>trackOrigin(board,p.field)).sort((a,b)=>b-a);return fields[0]*35+fields.slice(1).reduce((a,b)=>a+b,0)*2-pieces.filter(p=>p.cave).length*450-pieces.filter(p=>p.color!=='enemy'&&pieces.some(q=>q.cave&&q.field===p.field+1)).length*650+(fields[0]===156?100000:0);}
  if(secondArea(board,state))return pieces.filter(p=>p.color!=='enemy').reduce((sum,p)=>sum+snowPawnValue(board,state,p),0);
  let value=0;
  for(const color of SEATS){
@@ -60,7 +60,7 @@ function directScore(board,state,cards,m){
  if(['discard','discardDraw','emptySwap','hold'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
  if(secondArea(board,state))return snowMoveScore(board,state,p,m);
- if(state.section===3){if(m.to===156)return 100000;const origin=trackOrigin(board,p.field),dest=trackOrigin(board,m.to);let score=(dest-origin)*18+dest*.35;for(const id of m.captures||[]){const victim=state.pieces.find(q=>q.id===id);score+=victim?.color==='enemy'?150:-500;}if(m.type==='swap')score-=200;if(state.pieces.some(q=>q.cave&&q.field===dest+1))score-=350;return score;}
+ if(state.section===3){if(m.to===156)return 100000;const origin=trackOrigin(board,p.field),dest=trackOrigin(board,m.to);let score=(dest-origin)*18+dest*.35;for(const id of m.captures||[]){const victim=state.pieces.find(q=>q.id===id);score+=victim?.color==='enemy'?450:-800;}if(m.type==='swap')score-=200;if(state.pieces.some(q=>q.cave&&q.field===dest+1))score-=650;const future=cards.hands[cards.current].filter(c=>c.id!==m.cardId);if(dest>=143&&future.some(c=>c.type==='joker'||c.type==='1/11'&&[1,11].includes(156-dest)||c.type==='4'&&156-dest===4||Number(c.type)===156-dest))score+=130;return score;}
  const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
  let s=(destination-origin)*.6;if((heldFirstLever(board,state,p)||heldSecondLever(board,state,p))&&m.to!==p.field)s-=4000;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&(side.owner===color||side.owner==='all'))s+=900;
  if(m.type==='start')s+=4;
@@ -111,6 +111,7 @@ function splitScore(board,state,cards,m){
 }
 export function chooseBotMove(board,state,cards){
  const all=legalMoves(board,state.pieces,cards,state.section);
+ if(state.section===3){const finish=all.find(m=>m.to===156&&(!cards.seven||m.steps===7-cards.seven.spent));if(finish)return finish;}
  const held=p=>heldFirstLever(board,state,p)||heldSecondLever(board,state,p);
  const staying=all.filter(m=>m.pieceId&&!held(state.pieces.find(p=>p.id===m.pieceId)));
  const moves=staying.length?all.filter(m=>!m.pieceId||!held(state.pieces.find(p=>p.id===m.pieceId))):all;
