@@ -44,12 +44,12 @@ export function combatVisuals(board,before,after,visual=null){
 }
 export const motionSeconds=motion=>Math.max(.38,Math.min(3.2,(motion.points.length-1)*.24));
 export function drawCombatBurst(el,txt,svg,burst,delay=0){
- const p=burst.position,g=el('g',{'pointer-events':'none','aria-hidden':'true',opacity:0},svg),color=burst.kind==='spawn'?'#ffc183':burst.kind==='hit'?'#ff695e':'#ffdb9e';
+ const p=burst.position,g=el('g',{'pointer-events':'none','aria-hidden':'true',opacity:0},svg),color=burst.kind==='spawn'?'#ffc183':burst.kind==='hit'?'#ff695e':burst.kind==='regroup'?'#8fe6ff':'#ffdb9e';
  const ring=el('circle',{cx:p.x,cy:p.y,r:12,fill:'none',stroke:color,'stroke-width':4},g);
  el('animate',{attributeName:'r',values:'9;32;46',dur:'.65s',begin:delay+'s',fill:'freeze'},ring);
  el('animate',{attributeName:'opacity',values:'0;1;1;0',keyTimes:'0;.12;.45;1',dur:'.75s',begin:delay+'s',fill:'freeze'},g);
  for(let i=0;i<8;i++){const a=i*Math.PI/4;el('line',{x1:p.x+Math.cos(a)*18,y1:p.y+Math.sin(a)*18,x2:p.x+Math.cos(a)*33,y2:p.y+Math.sin(a)*33,stroke:color,'stroke-width':3,'stroke-linecap':'round'},g);}
- txt({x:p.x,y:p.y-35},burst.kind==='spawn'?'NEU':burst.kind==='hit'?'TREFFER':burst.kind==='portal-destroyed'?'PORTAL ZERSTÖRT':'BESIEGT',12,color,g);
+ txt({x:p.x,y:p.y-35},burst.kind==='spawn'?'NEU':burst.kind==='hit'?'TREFFER':burst.kind==='portal-destroyed'?'PORTAL ZERSTÖRT':burst.kind==='regroup'?'TELEPORT':'BESIEGT',12,color,g);
 }
 export function animateCombatMotion(el,g,p,motion,delay=0){
  const points=motion.points,seconds=motionSeconds(motion),path='M'+points.map(q=>(q.x-p.x)+','+(q.y-p.y)).join(' L');
