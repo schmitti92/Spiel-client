@@ -74,3 +74,6 @@ Rein visuelle Schicht: gemeinsame Frost-/Gold-/Schieferpalette, schattierte Lauf
 
 ## Optikpaket 2 – Gebiet 1: verschneiter Bergwald
 Gebiet 1 erhält frostige Bodenflächen, schattierte verschneite Tannen und Felsen, ein beleuchtetes Startlager mit sechs farbigen Sockeln und Lagerfeuer, farbcodierte Runenringe an H1–H3, einen steinernen Torbogen mit offenen/geschlossenen Leuchten und ein grünes, rotierendes Runenportal. Alle Dekorationen liegen unterhalb der Lauffelder, bleiben nicht interaktiv und sind auf Gebiet 1 begrenzt. Das Portal verschwindet weiterhin vollständig nach erfolgreicher Hebelstation. Keine Regeländerungen.
+
+## Optikpaket 3 – Gebiet 2: Eisschlucht
+Tief schattierte, geometrisch freie Eisabgründe in der Schlucht, geschichtete eisige Höhlenwand, sechs Schneemann-Plattformen (auch im besiegten Zustand erkennbar), sechs Runensockel der Hebel, blaue Schutzfeldringe, großer Eistorbogen bei 127 und fünf Segmenten im Countdown. Grafiken liegen unter den Spielfeldern und sind nicht interaktiv. Die bestehenden Wurfanimationen, Trefferfelder, Kamerafahrt und Regeln bleiben unverändert.
