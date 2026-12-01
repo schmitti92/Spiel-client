@@ -22,7 +22,7 @@ export function portalMarker(el,txt,p,closed,parent,winter=false){
  txt({x:p.x,y:p.y+30},'P1',11,'#ffe3bc',g);return g;
 }
 export function portalSummary(state,turn,cap=8){
- const enemies=state.pieces.filter(p=>p.color==='enemy');
+ const enemies=state.pieces.filter(p=>p.color==='enemy'&&!p.cave);
  return {count:enemies.length,remaining:state.portal1.closed?null:3-(turn%3),closed:state.portal1.closed,full:enemies.length>=cap,enemies:enemies.map(p=>({id:p.id,field:p.field}))};
 }
 

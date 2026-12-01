@@ -80,3 +80,6 @@ Tief schattierte, geometrisch freie Eisabgründe in der Schlucht, geschichtete e
 
 ## Optikpaket 4 – Gebiet 3: Gefangenenhöhle
 Dunkler Schieferboden mit Nebel, Fels- und Kristallformationen statt Häusern, violettes Runenportal P2, goldener Zielring auf 156. Der Eiskerker zeigt neun Gefangene, hebt die Gitter nach dem erfolgreichen Zielzug und lässt alle neun Figuren zeitversetzt auf neun getrennte sichtbare Rettungsplätze vor dem Kerker laufen. Diese sind rein dekorativ, keine neuen Lauffelder. Goldener Lichtimpuls und Erfolgsanzeige; reduzierte Bewegung bleibt unterstützt. Die Spielregeln bleiben unverändert.
+
+## Optikpaket 5 – Missions-HUD und Feinschliff
+Kompakte dreistufige Missionsanzeige mit tatsächlichem Abschlussstatus, aktuellem Ziel, gemeinsamem Checkpoint und Befreiungszähler. Spielerzeilen zeigen Kartenanzahl, freie und gefangene Figuren sowie die aktive Farbe. Nur das aktuelle Gegnerpanel bleibt sichtbar, frühere Gegner erscheinen nicht mehr fälschlich im Portal-1-Zähler. Echte Gebietsabschlüsse erzeugen kurze Hinweismeldungen; Vorschau und Entwicklertest gelten nicht als Siege. Testfunktionen für die Höhle sind direkt verfügbar. Keine Regeländerungen, keine Serverzugriffe.
