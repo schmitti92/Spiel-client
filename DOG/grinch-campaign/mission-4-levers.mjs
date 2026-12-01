@@ -1,22 +1,36 @@
 import {sectionOpen,unlockSection} from './mission-4-board.mjs?v=3';
 // Station assignment by anchor area, not the duplicate editor group ID.
 export function stations(board){return [1,2].map(section=>({section,door:board.sections[section-1].to+1,levers:board.source.sideFields.filter(f=>f.type==='lever'&&board.fields[f.anchor]?.section===section)}));}
+export function firstLeverPawn(board,state,lever){return state.pieces.find(p=>p.color===lever.owner&&p.field===1000+lever.id);}
+export function heldFirstLever(board,state,pawn){return !state.portal1.closed&&stations(board)[0].levers.some(f=>f.owner===pawn?.color&&pawn.field===1000+f.id);}
+export function syncFirstLevers(board,state){
+ const first=stations(board)[0],ids=first.levers.map(f=>f.id);
+ if(state.portal1.closed)return state;
+ const active=first.levers.filter(f=>firstLeverPawn(board,state,f)).map(f=>f.id);
+ const next=[...active,...state.leverActive.filter(id=>!ids.includes(id))];
+ if(active.length===ids.length&&ids.length===3){
+  const n=unlockSection({...state,leverActive:next},2),count=n.pieces.filter(p=>p.color==='enemy').length;
+  return {...n,pieces:n.pieces.filter(p=>p.color!=='enemy'),portal1:{...n.portal1,closed:true,lastAction:'Portal zerstört · '+count+' Gegner vernichtet.'}};
+ }
+ if(next.length===state.leverActive.length&&next.every((id,i)=>id===state.leverActive[i]))return state;
+ return {...state,leverActive:next};
+}
 export function leverStatus(board,state,id){
  const station=stations(board).find(s=>s.levers.some(f=>f.id===id)),lever=station?.levers.find(f=>f.id===id);
  if(!lever)return {allowed:false,reason:'Unbekannter Hebel.'};
  if(!sectionOpen(state,station.section))return {allowed:false,reason:'Gebiet noch gesperrt.',lever,station};
  if(state.leverActive.includes(id))return {allowed:false,reason:'Hebel bereits aktiviert.',lever,station};
- const pawn=state.pieces.find(p=>p.color!=='enemy'&&(p.field===lever.anchor+1||(station.section===1&&p.field===1000+lever.id))&&(lever.owner==='all'||p.color===lever.owner));
- return {allowed:!!pawn,reason:pawn?'Hebel bereit.':'Passende Figur auf Feld '+(lever.anchor+1)+' benötigt.',pawn,lever,station};
+ const pawn=station.section===1?firstLeverPawn(board,state,lever):state.pieces.find(p=>p.color!=='enemy'&&p.field===lever.anchor+1&&(lever.owner==='all'||p.color===lever.owner));
+ return {allowed:!!pawn,reason:pawn?'Hebel bereit.':station.section===1?'Passende Figur muss auf H'+lever.id+' stehen.':'Passende Figur auf Feld '+(lever.anchor+1)+' benötigt.',pawn,lever,station};
 }
 export function activateLever(board,state,id,{test=false}={}){
  const v=leverStatus(board,state,id);if(!v.lever||!sectionOpen(state,v.station.section))throw Error(v.reason);
+ if(v.station.section===1){if(state.portal1.closed)return state;if(!firstLeverPawn(board,state,v.lever))throw Error('Passende Figur muss auf H'+id+' stehen.');return syncFirstLevers(board,state);}
  if(state.leverActive.includes(id))return state;
  if(!test&&!v.allowed)throw Error(v.reason);
  const n={...state,leverActive:[...state.leverActive,id]};
  if(!v.station.levers.every(f=>n.leverActive.includes(f.id)))return n;
  const opened=unlockSection(n,v.station.section+1);
- if(v.station.section===1){const count=opened.pieces.filter(p=>p.color==='enemy').length;opened.pieces=opened.pieces.filter(p=>p.color!=='enemy');opened.portal1={...opened.portal1,closed:true,lastAction:'Portal geschlossen · '+count+' Gegner vernichtet.'};}
  if(v.station.section===2&&!opened.counterattack){
   const targets=(board.source.enemies||[]).map((position,i)=>position?{id:i+1,position}:null).filter(Boolean);
   opened.defeatedArchers=targets.map(t=>t.id);
