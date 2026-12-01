@@ -87,5 +87,14 @@ function splitScore(board,state,cards,m){
 }
 export function chooseBotMove(board,state,cards){
  const moves=legalMoves(board,state.pieces,cards,state.section);
+ const color=SEATS[cards.current],friendly=m=>!(m.captures||[]).some(id=>state.pieces.some(p=>p.id===id&&p.color!=='enemy'));
+ const ready=m=>{const lever=sideLever(board,m.to);return lever&&lever.owner===color&&!state.leverActive.includes(lever.id)&&friendly(m);};
+ const direct=moves.filter(ready);
+ if(direct.length)return direct.sort((a,b)=>directScore(board,state,cards,b)-directScore(board,state,cards,a))[0];
+ if(!goals(board,state,color).length){
+  const pending=stations(board).filter(st=>st.section<=state.section).flatMap(st=>st.levers).filter(f=>!state.leverActive.includes(f.id)).map(f=>f.anchor+1);
+  const clearing=moves.filter(m=>m.pieceId&&pending.includes(state.pieces.find(p=>p.id===m.pieceId)?.field)&&!pending.includes(m.to)&&m.type!=='swap'&&friendly(m));
+  if(clearing.length)return clearing.sort((a,b)=>directScore(board,state,cards,b)-directScore(board,state,cards,a))[0];
+ }
  return moves.map(m=>({m,score:m.type==='seven'?splitScore(board,state,cards,m):directScore(board,state,cards,m)})).sort((a,b)=>b.score-a.score||a.m.cardId-b.m.cardId||((b.m.steps||0)-(a.m.steps||0)))[0]?.m??null;
 }
