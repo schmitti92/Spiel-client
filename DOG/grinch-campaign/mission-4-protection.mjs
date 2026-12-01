@@ -19,7 +19,7 @@ export function respawnCaptured(board,pieces,id,section){
  const floor=teamCheckpoint(board,pieces,section);
  if(!floor)return placeTestPiece(board,pieces,id,null);
  const free=(field,pos)=>pos&&!pieces.some(q=>q.id!==id&&(q.field===field||(q.position.x===pos.x&&q.position.y===pos.y)));
- for(const f of board.fields){if(f.number>=floor&&fieldAccessible(board,section,f.number)&&free(f.number,f.position))return placeTestPiece(board,pieces,id,f.number);}
+ for(const f of board.fields){if(f.number>=floor&&f.number!==156&&fieldAccessible(board,section,f.number)&&free(f.number,f.position))return placeTestPiece(board,pieces,id,f.number);}
  for(let slot=1;slot<=6;slot++){const field=2000+floor*10+slot;if(free(field,checkpointReservePosition(board,field)))return placeTestPiece(board,pieces,id,field);}
  throw Error('Kein freier Checkpoint-Warteplatz.');
 }

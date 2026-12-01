@@ -32,9 +32,9 @@ export function combatVisuals(board,before,after,visual=null){
  for(const p of before)if(p.color==='enemy'&&!next.has(p.id))bursts.push({kind:'defeat',position:p.position,id:p.id});
  for(const p of after){const old=previous.get(p.id);
   if(p.color==='enemy'){
-   const fresh=!old;if(fresh)bursts.push({kind:'spawn',position:spawnPoint,id:p.id});
+   const fresh=!old,entry=p.cave?board.source.spawnPoints[1]:spawnPoint;if(fresh)bursts.push({kind:'spawn',position:entry,id:p.id});
    if(move?.id===p.id){const start=board.fields[move.from-1].position;const route=move.path.length?move.path.map(f=>board.fields[f-1].position):[p.position];motions.push({id:p.id,points:[...(fresh?[spawnPoint]:[]),start,...route],kind:'enemy'});}
-   else if(fresh)motions.push({id:p.id,points:[spawnPoint,p.position],kind:'enemy'});
+   else if(fresh)motions.push({id:p.id,points:[entry,p.position],kind:'enemy'});
    else if(old.field!==p.field)motions.push({id:p.id,points:[old.position,p.position],kind:'enemy'});
   }else if(old&&move&&(move.hits.includes(p.id)||move.targetId===p.id)){
    if(move.hits.includes(p.id))bursts.push({kind:'hit',position:old.position,id:p.id});
@@ -120,4 +120,17 @@ export function drawSnowVolley(el,txt,svg,fx){
   const ring=el('circle',{cx:z.x,cy:z.y,r:4,fill:'none',stroke:'#b6eaff','stroke-width':2,opacity:0},layer);
   el('animate',{attributeName:'opacity',values:'0;1;0',begin:impact+'s',dur:'.42s',fill:'freeze'},ring);el('animate',{attributeName:'r',values:'4;13;18',begin:impact+'s',dur:'.42s',fill:'freeze'},ring);
  }
+}
+
+export function drawPrison(el,txt,svg,prison,captives,rescued,complete,animate,palette){
+ const q=prison,z=q.size,x=q.position.x-z/2,y=q.position.y-z/2;
+ const g=el('g',{'data-detail':complete?'Gefängnis geöffnet · alle neun befreit':'Gefängnis · neun Gefangene'},svg);
+ el('rect',{x,y,width:z,height:z,rx:9,fill:complete?'#244d3b':'#18252e',stroke:complete?'#9df4b4':'#9eacb5','stroke-width':3},g);
+ for(const c of (complete?rescued:captives)){
+  const i=(complete?rescued:captives).indexOf(c),end={x:c.position.x+(i%3-1)*12,y:c.position.y+26},p=complete?end:c.position;
+  const pawn=el('g',{},g);el('circle',{cx:p.x,cy:p.y,r:z*.075,fill:palette[c.color],stroke:'#e9f0f5','stroke-width':1.7},pawn);
+  if(complete&&animate)el('animateMotion',{path:'M'+(c.position.x-p.x)+','+(c.position.y-p.y)+' L0,0',begin:'.65s',dur:'.9s',fill:'freeze'},pawn);
+ }
+ if(!complete||animate){const bars=el('g',{},g);for(let i=1;i<8;i++){const bx=x+i*z/8;el('line',{x1:bx,x2:bx,y1:y+12,y2:y+z-5,stroke:'#a1adb5','stroke-width':2.8,'pointer-events':'none'},bars);}if(complete)el('animateTransform',{attributeName:'transform',type:'translate',from:'0 0',to:'0 '+(-z),dur:'.7s',fill:'freeze'},bars);}
+ if(complete){txt({x:q.position.x,y:y-12},'🔓 BEFREIT!',15,'#bcffbf',g);if(animate)drawCombatBurst(el,txt,svg,{kind:'regroup',position:q.position},.65);}
 }

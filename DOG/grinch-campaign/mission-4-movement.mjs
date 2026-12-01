@@ -1,7 +1,7 @@
 // Linear Mission 4 board adapter; card semantics shared with classic DOG.
 import {dogCardSteps,dogCardChoices} from '../engine.js';
 import {fieldAccessible,checkpointReserveOrigin,checkpointReservePosition} from './mission-4-board.mjs?v=8';
-import {recordCheckpoints,respawnCaptured,isLeverProtected} from './mission-4-protection.mjs?v=3';
+import {recordCheckpoints,respawnCaptured,isLeverProtected} from './mission-4-protection.mjs?v=4';
 import {SEATS,completeCard,replacementCard,placeTestPiece} from './mission-4-cards.mjs?v=7';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -39,7 +39,7 @@ function path(board,pieces,p,steps,seven=false,lever=null){
 }
 function routes(board,pieces,p,steps,seven=false){const out=[path(board,pieces,p,steps,seven)];for(const f of board.source.sideFields.filter(f=>f.type==='lever'&&(f.owner==='all'||f.owner===p.color))){const n=board.fields[f.anchor]?.section;if(n===2&&!seven){for(let i=1;i<=Math.abs(steps);i++){const x=path(board,pieces,p,i*Math.sign(steps),seven,f);if(x){out.push({...x,unused:Math.abs(steps)-i});break;}}}else out.push(path(board,pieces,p,steps,seven,f));}return out.filter(Boolean);}
 function applyRoute(board,pieces,m){const hits=m.captures||[];let n=pieces.filter(p=>!(p.color==='enemy'&&hits.includes(p.id)));for(const id of hits)if(n.some(p=>p.id===id))n=sendHome(board,n,id);n=relocate(board,n,m.pieceId,m.to);n=recordCheckpoints(board,n,m.pieceId,m.path||[m.to]);for(const id of hits)if(n.some(p=>p.id===id))n=respawnCaptured(board,n,id,board.unlockedSection??1);return n;}
-function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of movable(board,pieces,cards))for(let n=1;n<=left;n++){for(const m of routes(board,pieces,p,n,true))out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
+function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of movable(board,pieces,cards).filter(p=>p.field!==156))for(let n=1;n<=left;n++){for(const m of routes(board,pieces,p,n,true))out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
 function canSeven(board,pieces,cards,left,memo=new Map()){
  if(left===0)return true;
  const key=left+'|'+pieces.map(p=>p.id+':'+(p.field||0)+':'+(p.reachedCheckpoints||[]).join('.')).join(',');
@@ -57,7 +57,7 @@ function candidates(board,pieces,cards,card,as){
  if(as==='7'){
   if(canSeven(board,pieces,cards,7))out.push({type:'seven',cardId:card.id,as});
  }else if(as==='swap'){
-  for(const p of movable(board,pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&!isLeverProtected(board,q)&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
+  for(const p of movable(board,pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&q.field!==156&&p.field!==156&&!isLeverProtected(board,q)&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
   if(!out.length)out.push({type:'emptySwap',cardId:card.id,as});
  }else for(const p of movable(board,pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){for(const m of routes(board,pieces,p,steps))out.push({...m,type:'move',cardId:card.id,as});}
  return out;

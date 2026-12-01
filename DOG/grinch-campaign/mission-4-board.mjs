@@ -16,10 +16,10 @@ export function compileBoard(raw){
  if(!b.prison||b.prison.cells?.length!==9||!b.prison.cells.every(c=>validPoint(c.position))||!COLORS.every(c=>b.prison.cells.filter(p=>p.color===c).length===3))throw Error('Neun Gefangene erforderlich.');
  if(!b.wall?.points?.length||!b.wall.points.every(validPoint))throw Error('Höhleneingang fehlt.');
  const missing=fields.filter(f=>!f.position).map(f=>f.number);
- return {source:b,sections,fields,checkpoints:fields.filter(f=>f.checkpoint).map(f=>f.number),safeFields:fields.filter(f=>f.safe).map(f=>f.number),missing,ready:missing.length===0&&!!b.strike,notes:[...(missing.length?['Offene Lauffelder: '+missing.join(', ')]:[]),...(!b.strike?['Gemeinsames Schlagfeld noch nicht gesetzt.']:[]),'Gebiet 1 und 2 lokal spielbar; Bosskampf und Befreiung noch offen.']};
+ return {source:b,sections,fields,checkpoints:fields.filter(f=>f.checkpoint).map(f=>f.number),safeFields:fields.filter(f=>f.safe).map(f=>f.number),missing,ready:missing.length===0&&!!b.strike,notes:[...(missing.length?['Offene Lauffelder: '+missing.join(', ')]:[]),...(!b.strike?['Gemeinsames Schlagfeld noch nicht gesetzt.']:[]),'Alle drei Gebiete lokal spielbar; Feld 156 ist das Ziel.']};
 }
 export function createInspection(board){
- return {section:1,revealAll:false,selected:null,leverActive:[],counterattack:null,defeatedArchers:[],snow2:{remaining:null,lastTurn:null,attacks:0},portal1:{closed:false,nextId:1,lastTurn:0,lastAction:'Noch kein Gegner erschienen.'},pieces:COLORS.flatMap(color=>board.source.starts[color].map((position,i)=>({id:color+'-'+(i+1),color,position,reachedCheckpoints:[]}))),captives:board.source.prison.cells.map(c=>({...c})),mode:'local-mission-test'};
+ return {section:1,revealAll:false,selected:null,leverActive:[],counterattack:null,defeatedArchers:[],snow2:{remaining:null,lastTurn:null,attacks:0},cave3:{lastTurn:null,nextId:1,completed:false,winner:null,lastAction:'Die Höhle ist noch gesperrt.'},rescued:[],portal1:{closed:false,nextId:1,lastTurn:0,lastAction:'Noch kein Gegner erschienen.'},pieces:COLORS.flatMap(color=>board.source.starts[color].map((position,i)=>({id:color+'-'+(i+1),color,position,reachedCheckpoints:[]}))),captives:board.source.prison.cells.map(c=>({...c})),mode:'local-mission-test'};
 }
 export function visibleField(board,state,f){return !!f.position&&(state.revealAll||f.section<=state.section);}
 

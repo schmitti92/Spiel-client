@@ -1,5 +1,5 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=10';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=11';
 import {SEATS} from './mission-4-cards.mjs?v=7';
 import {stations,syncFirstLevers,syncSecondLevers,heldFirstLever,heldSecondLever} from './mission-4-levers.mjs?v=8';
 export function botExchange(cards){
@@ -37,6 +37,7 @@ function snowMoveScore(board,state,p,m){
  return value;
 }
 function potential(board,state,pieces){
+ if(state.section===3){const fields=pieces.filter(p=>p.color!=='enemy').map(p=>trackOrigin(board,p.field)).sort((a,b)=>b-a);return fields[0]*35+fields.slice(1).reduce((a,b)=>a+b,0)*2+(fields[0]===156?100000:0);}
  if(secondArea(board,state))return pieces.filter(p=>p.color!=='enemy').reduce((sum,p)=>sum+snowPawnValue(board,state,p),0);
  let value=0;
  for(const color of SEATS){
@@ -59,6 +60,7 @@ function directScore(board,state,cards,m){
  if(['discard','discardDraw','emptySwap','hold'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
  if(secondArea(board,state))return snowMoveScore(board,state,p,m);
+ if(state.section===3){if(m.to===156)return 100000;const origin=trackOrigin(board,p.field),dest=trackOrigin(board,m.to);let score=(dest-origin)*18+dest*.35;for(const id of m.captures||[]){const victim=state.pieces.find(q=>q.id===id);score+=victim?.color==='enemy'?150:-500;}if(m.type==='swap')score-=200;if(state.pieces.some(q=>q.cave&&q.field===dest+1))score-=350;return score;}
  const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
  let s=(destination-origin)*.6;if((heldFirstLever(board,state,p)||heldSecondLever(board,state,p))&&m.to!==p.field)s-=4000;const side=sideLever(board,m.to);if(side&&!state.leverActive.includes(side.id)&&(side.owner===color||side.owner==='all'))s+=900;
  if(m.type==='start')s+=4;
@@ -116,7 +118,7 @@ export function chooseBotMove(board,state,cards){
  const ready=m=>{const lever=sideLever(board,m.to);return lever&&(lever.owner===color||lever.owner==='all')&&!state.leverActive.includes(lever.id)&&friendly(m);};
  const direct=moves.filter(ready);
  if(direct.length)return direct.sort((a,b)=>directScore(board,state,cards,b)-directScore(board,state,cards,a))[0];
- if(!goals(board,state,color).length){
+ if(state.section!==3&&!goals(board,state,color).length){
   const pending=stations(board).filter(st=>st.section<=state.section).flatMap(st=>st.levers).filter(f=>!state.leverActive.includes(f.id)).map(f=>f.anchor+1);
   const clearing=moves.filter(m=>m.pieceId&&pending.includes(state.pieces.find(p=>p.id===m.pieceId)?.field)&&!pending.includes(m.to)&&m.type!=='swap'&&friendly(m));
   if(clearing.length)return clearing.sort((a,b)=>directScore(board,state,cards,b)-directScore(board,state,cards,a))[0];
