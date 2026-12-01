@@ -2,7 +2,7 @@
 import {placeTestPiece} from './mission-4-cards.mjs?v=6';
 import {unlockSection} from './mission-4-board.mjs?v=6';
 import {recordCheckpoints} from './mission-4-protection.mjs?v=2';
-import {sideLever,trackOrigin} from './mission-4-movement.mjs?v=8';
+import {sideLever,trackOrigin} from './mission-4-movement.mjs?v=9';
 export function developerMove(board,state,id,field){
  const pawn=state.pieces.find(p=>p.id===id);
  if(!pawn)throw Error('Wähle zuerst eine Figur.');

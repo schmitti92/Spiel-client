@@ -1,5 +1,5 @@
 // Cooperative local test bots: all decisions use the same legal move generator.
-import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=8';
+import {legalMoves,applyMove,trackOrigin,sideLever} from './mission-4-movement.mjs?v=9';
 import {SEATS} from './mission-4-cards.mjs?v=4';
 import {stations,syncFirstLevers,syncSecondLevers,heldFirstLever,heldSecondLever} from './mission-4-levers.mjs?v=7';
 export function botExchange(cards){
@@ -56,7 +56,7 @@ function potential(board,state,pieces){
  return value;
 }
 function directScore(board,state,cards,m){
- if(['discard','discardDraw','emptySwap'].includes(m.type))return -400;
+ if(['discard','discardDraw','emptySwap','hold'].includes(m.type))return -400;
  const p=state.pieces.find(q=>q.id===m.pieceId);if(!p)return -1000;
  if(secondArea(board,state))return snowMoveScore(board,state,p,m);
  const color=SEATS[cards.current],targets=goals(board,state,color),origin=trackOrigin(board,p.field),destination=trackOrigin(board,m.to);
@@ -108,7 +108,7 @@ function splitScore(board,state,cards,m){
  return best-1;
 }
 export function chooseBotMove(board,state,cards){
- const all=legalMoves(board,state.pieces,cards,state.section);const hold=all.filter(m=>m.type==='hold');if(hold.length)return hold.sort((a,b)=>{const rank=id=>{const t=cards.hands[cards.current].find(c=>c.id===id)?.type;return t==='joker'?50:t==='swap'?0:Number(t)||20;};return rank(a.cardId)-rank(b.cardId);})[0];
+ const all=legalMoves(board,state.pieces,cards,state.section);
  const held=p=>heldFirstLever(board,state,p)||heldSecondLever(board,state,p);
  const staying=all.filter(m=>m.pieceId&&!held(state.pieces.find(p=>p.id===m.pieceId)));
  const moves=staying.length?all.filter(m=>!m.pieceId||!held(state.pieces.find(p=>p.id===m.pieceId))):all;

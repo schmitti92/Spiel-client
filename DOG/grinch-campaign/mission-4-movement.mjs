@@ -12,6 +12,13 @@ function sendHome(board,pieces,id){return placeTestPiece(board,pieces,id,null);}
 function relocate(board,pieces,id,to){return placeTestPiece(board,pieces,id,to);}
 export const leverField=id=>1000+id;
 export const sideLever=(board,field)=>board.source.sideFields.find(f=>leverField(f.id)===field&&f.type==='lever'&&board.fields[f.anchor]?.position);
+// After both own pawns occupy area-2 levers, help any unparked teammate with the current player's hand.
+export function teamHelpActive(board,pieces,cards,section=board.unlockedSection??1){
+ const pawns=own(pieces,cards);return section===2&&pawns.length===2&&pawns.every(p=>sideLever(board,p.field)?.owner==='all');
+}
+function movable(board,pieces,cards){
+ return teamHelpActive(board,pieces,cards)?pieces.filter(p=>p.color!=='enemy'&&p.color!==SEATS[cards.current]&&sideLever(board,p.field)?.owner!=='all'):own(pieces,cards);
+}
 export const trackOrigin=(board,field)=>{const lever=sideLever(board,field);return lever?lever.anchor+1:field||0;};
 export const movementPosition=(board,field)=>sideLever(board,field)?.position??board.fields[field-1]?.position;
 function path(board,pieces,p,steps,seven=false,lever=null){
@@ -32,7 +39,7 @@ function path(board,pieces,p,steps,seven=false,lever=null){
 }
 function routes(board,pieces,p,steps,seven=false){const out=[path(board,pieces,p,steps,seven)];for(const f of board.source.sideFields.filter(f=>f.type==='lever'&&(f.owner==='all'||f.owner===p.color))){const n=board.fields[f.anchor]?.section;if(n===2&&!seven){for(let i=1;i<=Math.abs(steps);i++){const x=path(board,pieces,p,i*Math.sign(steps),seven,f);if(x){out.push({...x,unused:Math.abs(steps)-i});break;}}}else out.push(path(board,pieces,p,steps,seven,f));}return out.filter(Boolean);}
 function applyRoute(board,pieces,m){const hits=m.captures||[];let n=pieces.filter(p=>!(p.color==='enemy'&&hits.includes(p.id)));for(const id of hits)if(n.some(p=>p.id===id))n=sendHome(board,n,id);n=relocate(board,n,m.pieceId,m.to);n=recordCheckpoints(board,n,m.pieceId,m.path||[m.to]);for(const id of hits)if(n.some(p=>p.id===id))n=respawnCaptured(board,n,id,board.unlockedSection??1);return n;}
-function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of own(pieces,cards))for(let n=1;n<=left;n++){for(const m of routes(board,pieces,p,n,true))out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
+function sevenCandidates(board,pieces,cards,left){const out=[];for(const p of movable(board,pieces,cards))for(let n=1;n<=left;n++){for(const m of routes(board,pieces,p,n,true))out.push({...m,type:'seven-step',cardId:cards.seven?.cardId,as:'7'});}return out;}
 function canSeven(board,pieces,cards,left,memo=new Map()){
  if(left===0)return true;
  const key=left+'|'+pieces.map(p=>p.id+':'+(p.field||0)+':'+(p.reachedCheckpoints||[]).join('.')).join(',');
@@ -43,16 +50,16 @@ function canSeven(board,pieces,cards,left,memo=new Map()){
 function sevenMoves(board,pieces,cards,left){const memo=new Map();return sevenCandidates(board,pieces,cards,left).filter(m=>sideLever(board,m.to)?.owner==='all'||canSeven(board,applyRoute(board,pieces,m),cards,left-m.steps,memo));}
 function starts(board,pieces,cards,card,as){
  if(as==='7')return [];
- return own(pieces,cards).filter(p=>!p.field).flatMap(p=>dogCardSteps(as).filter(n=>n>0).flatMap(n=>routes(board,pieces,p,n)).map(m=>({...m,type:'start',cardId:card.id,as})));
+ return movable(board,pieces,cards).filter(p=>!p.field).flatMap(p=>dogCardSteps(as).filter(n=>n>0).flatMap(n=>routes(board,pieces,p,n)).map(m=>({...m,type:'start',cardId:card.id,as})));
 }
 function candidates(board,pieces,cards,card,as){
  const out=starts(board,pieces,cards,card,as);
  if(as==='7'){
   if(canSeven(board,pieces,cards,7))out.push({type:'seven',cardId:card.id,as});
  }else if(as==='swap'){
-  for(const p of own(pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&!isLeverProtected(board,q)&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
+  for(const p of movable(board,pieces,cards).filter(p=>fieldExists(board,p.field)))for(const other of pieces.filter(q=>q.color!==p.color&&!isLeverProtected(board,q)&&fieldExists(board,q.field)&&(q.color!=='enemy'||p.field<board.sections[0].to+1)))out.push({type:'swap',cardId:card.id,as,pieceId:p.id,targetId:other.id,to:other.field});
   if(!out.length)out.push({type:'emptySwap',cardId:card.id,as});
- }else for(const p of own(pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){for(const m of routes(board,pieces,p,steps))out.push({...m,type:'move',cardId:card.id,as});}
+ }else for(const p of movable(board,pieces,cards).filter(p=>p.field))for(const steps of dogCardSteps(as)){for(const m of routes(board,pieces,p,steps))out.push({...m,type:'move',cardId:card.id,as});}
  return out;
 }
 export function houseRescueAllowed(board,pieces,cards){return false;}
@@ -62,7 +69,7 @@ export function legalMoves(board,pieces,cards,unlockedSection=1){
  if(cards.seven)return sevenMoves(board,pieces,cards,7-cards.seven.spent);
  const hand=cards.hands[cards.current];
  if(cards.rescue){const c=hand.find(c=>c.id===cards.rescue.cardId);return c?dogCardChoices(c.type).flatMap(as=>starts(board,pieces,cards,c,as)):[];}
- const all=hand.flatMap(c=>dogCardChoices(c.type).flatMap(as=>candidates(board,pieces,cards,c,as)));if(unlockedSection===2&&own(pieces,cards).every(p=>sideLever(board,p.field)?.owner==='all'))return [...hand.map(c=>({type:'hold',cardId:c.id})),...all];
+ const all=hand.flatMap(c=>dogCardChoices(c.type).flatMap(as=>candidates(board,pieces,cards,c,as)));if(teamHelpActive(board,pieces,cards,unlockedSection)){const playable=all.filter(m=>m.type!=='emptySwap');return [...playable,...hand.filter(c=>!playable.some(m=>m.cardId===c.id)).map(c=>({type:'hold',cardId:c.id}))];}
  if(all.some(m=>m.type!=='emptySwap'))return all;
  return hand.map(c=>({type:houseRescueAllowed(board,pieces,cards)?'discardDraw':'discard',cardId:c.id}));
 }
@@ -76,7 +83,7 @@ export function applyMove(board,pieces,cards,action,unlockedSection=1){
  if(m.type==='discardDraw'){n=replacementCard(n,m.cardId,c=>dogCardChoices(c.type).some(as=>starts(board,p,n,c,as).length));return {cards:n,pieces:p,event:{...m,draw:n.lastDraw}};}
  if(m.type==='start'||m.type==='move')p=applyRoute(board,p,m);
  if(m.type==='swap'){const a=p.find(q=>q.id===m.pieceId),b=p.find(q=>q.id===m.targetId);p=p.map(q=>q.id===a.id?{...q,field:b.field,position:{...b.position}}:q.id===b.id?{...q,field:a.field,position:{...a.position}}:q);p=recordCheckpoints(board,p,a.id,[b.field]);p=recordCheckpoints(board,p,b.id,[a.field]);}
- n=completeCard(n,m.cardId,m.type==='hold'?'hält beide Hebel, legt ab':m.type==='discard'?'ist blockiert, wirft ab':m.type==='emptySwap'?'legt Tausch ohne Ziel ab':'spielt'+(m.as==='7'?' die':''));
+ n=completeCard(n,m.cardId,m.type==='hold'?'keine Teamhilfe möglich, legt ab':m.type==='discard'?'ist blockiert, wirft ab':m.type==='emptySwap'?'legt Tausch ohne Ziel ab':'spielt'+(m.as==='7'?' die':''));
  return {cards:n,pieces:p,event:m};
 }
 export function cancelSplit(pieces,cards){check(cards.seven,'Keine Sieben aktiv.');const n=copy(cards),p=n.seven.snapshot;n.seven=null;return {cards:n,pieces:p};}

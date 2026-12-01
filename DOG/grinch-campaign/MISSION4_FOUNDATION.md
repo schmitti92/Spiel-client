@@ -56,3 +56,6 @@ KI bewertet passende Hebel als Hauptziel, berücksichtigt den nächstgelegenen e
 
 ## Gebiet 2 – Schneemänner und sechs Hebel
 H4–H9 sind neutrale Seitenfelder (Anschluss 125). Alle sechs Figuren müssen gleichzeitig auf ihnen stehen. Überschüssige Schritte dürfen bei Eintritt verfallen, auch die restliche geteilte Sieben. Zwei geparkte Figuren erlauben Kartenablage zum Halten. Gemeinsamer Countdown 1–5 abgeschlossene Spielerzüge, Salve auf sämtliche 87 Lauffelder von Gebiet 2; Schutzfelder und Hebel blockieren Treffer. Sechs schattierte SVG-Schneemänner, animierte Flugbahnen und Treffer; sechs Hebel beenden Beschuss dauerhaft und öffnen Gebiet 3. Lokaler Test, keine Serverzugriffe.
+
+## Teamhilfe in Gebiet 2
+Sobald beide eigenen Figuren auf H4–H9 stehen, steuert der aktive Spieler mit seinen eigenen Karten freie Figuren der Mitspieler. Bereits besetzte Hebel bleiben dabei geschützt. Karten ohne legalen Teamhilfezug dürfen abgelegt werden. Gilt auch für Joker und geteilte Sieben; Zugreihenfolge und Countdown bleiben unverändert.
