@@ -77,3 +77,6 @@ Gebiet 1 erhält frostige Bodenflächen, schattierte verschneite Tannen und Fels
 
 ## Optikpaket 3 – Gebiet 2: Eisschlucht
 Tief schattierte, geometrisch freie Eisabgründe in der Schlucht, geschichtete eisige Höhlenwand, sechs Schneemann-Plattformen (auch im besiegten Zustand erkennbar), sechs Runensockel der Hebel, blaue Schutzfeldringe, großer Eistorbogen bei 127 und fünf Segmenten im Countdown. Grafiken liegen unter den Spielfeldern und sind nicht interaktiv. Die bestehenden Wurfanimationen, Trefferfelder, Kamerafahrt und Regeln bleiben unverändert.
+
+## Optikpaket 4 – Gebiet 3: Gefangenenhöhle
+Dunkler Schieferboden mit Nebel, Fels- und Kristallformationen statt Häusern, violettes Runenportal P2, goldener Zielring auf 156. Der Eiskerker zeigt neun Gefangene, hebt die Gitter nach dem erfolgreichen Zielzug und lässt alle neun Figuren zeitversetzt auf neun getrennte sichtbare Rettungsplätze vor dem Kerker laufen. Diese sind rein dekorativ, keine neuen Lauffelder. Goldener Lichtimpuls und Erfolgsanzeige; reduzierte Bewegung bleibt unterstützt. Die Spielregeln bleiben unverändert.
