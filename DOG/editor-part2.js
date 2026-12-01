@@ -1,5 +1,6 @@
-import {blank,normalize,resize,setField,getField,refs,key,status,template,COLORS,FEATURE_TYPES,LINKED_TYPES,defaultAreas,setAreas,areaOf,visibleArea,setFeature,setPolygon,pointInPolygon,setAreaOverride,assignAreaRange,LEVER_MODES,LEVER_EFFECTS,addSideLever,updateSideLever,LEVER_OWNERS,setWall,setPrison,setBossPost} from './editor-part2-model.mjs?v=13';
-const $=id=>document.getElementById(id),board=$('part2-board'),NS='http://www.w3.org/2000/svg',KEY='dog-grinch-board-editor-part2-v1';
+import {blank as modelBlank,normalize as modelNormalize,template as modelTemplate,startSlots,editorStorageKey,resize,setField,getField,refs,key,status,COLORS,FEATURE_TYPES,LINKED_TYPES,defaultAreas,setAreas,areaOf,visibleArea,setFeature,setPolygon,pointInPolygon,setAreaOverride,assignAreaRange,LEVER_MODES,LEVER_EFFECTS,addSideLever,updateSideLever,LEVER_OWNERS,setWall,setPrison,setBossPost} from './editor-part2-model.mjs?v=14';
+const $=id=>document.getElementById(id),board=$('part2-board'),NS='http://www.w3.org/2000/svg',PART=document.body.dataset.boardPart==='3'?3:2,KEY=PART===2?'dog-grinch-board-editor-part2-v1':editorStorageKey(PART);
+const blank=(count,bosses)=>modelBlank(count,bosses,PART),normalize=raw=>modelNormalize(raw,PART),template=(count,bosses)=>modelTemplate(count,bosses,PART),partName='Teil-'+PART;
 let s=blank(),sel={kind:'track',index:0},tool='place',undo=[],redo=[],photo=null,scale=1,origin={x:0,y:0},gesture=null,pointers=new Map();
 try{const raw=localStorage.getItem(KEY);if(raw)s=normalize(JSON.parse(raw));}catch{}
 const message=(v,error=false)=>{$('feedback').textContent=v;$('feedback').classList.toggle('error',error);};
@@ -103,7 +104,7 @@ function adventureRender(){
  $('feature-check').classList.toggle('invalid',Boolean(issues.length));
 }
 function render(){
- const count=sel.kind==='spawn'?Math.min(50,s.spawnPoints.length+1):sel.kind==='enemy'?Math.min(150,s.enemies.length+1):sel.kind==='track'?s.track.length:sel.kind==='start'?2:sel.kind==='boss'?s.bosses.length:1;
+ const count=sel.kind==='spawn'?Math.min(50,s.spawnPoints.length+1):sel.kind==='enemy'?Math.min(150,s.enemies.length+1):sel.kind==='track'?s.track.length:sel.kind==='start'?startSlots(PART):sel.kind==='boss'?s.bosses.length:1;
  if(sel.kind==='side'&&!s.sideFields.some(f=>f.id===sel.index))sel={kind:'track',index:0};if(sel.kind!=='side')sel.index=Math.min(sel.index||0,count-1);if(sel.kind==='start'&&!sel.color)sel.color='red';
  $('track-count').value=s.track.length;$('boss-count').value=s.bosses.length;$('boss-post-tools').hidden=sel.kind!=='boss';$('enemy-tools').hidden=sel.kind!=='enemy';$('enemy-count').textContent=s.enemies.filter(Boolean).length+' Feindfelder gesetzt';$('spawn-tools').hidden=sel.kind!=='spawn';$('spawn-count').textContent=s.spawnPoints.filter(Boolean).length+' Gegnerportale gesetzt';
  $('field-index').replaceChildren(...Array.from({length:count},(_,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(sel.kind==='spawn'?'P':sel.kind==='enemy'?'F':sel.kind==='boss'?'B':'')+(i+1)+(getField(s,{...sel,index:i})?' ✓':'');return o;}));$('field-index').value=sel.index;
@@ -111,14 +112,14 @@ function render(){
  document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===sel.kind));
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));
  const p=getField(s,sel);$('selected').textContent=label(sel)+(p?' · gesetzt':' · noch frei');$('coord-x').value=p?.x??'';$('coord-y').value=p?.y??'';
- const st=status(s);$('stats').textContent='Laufweg '+st.track+'/'+s.track.length+' · Start '+st.starts+'/6 · Schlag '+st.strike+'/1 · Boss '+st.bosses+'/'+s.bosses.length;
+ const st=status(s);$('stats').textContent='Laufweg '+st.track+'/'+s.track.length+' · Start '+st.starts+'/'+(3*startSlots(PART))+' · Schlag '+st.strike+'/1 · Boss '+st.bosses+'/'+s.bosses.length;
  adventureRender();$('feature-count').textContent='('+(s.features.length+s.sideFields.length)+')';$('mode-label').textContent=tool==='feature'?isSideMode()?reconnectId!==null?'Neuen Anschluss wählen':sideAnchor===null?'Hebel · Anschluss wählen':'Hebel · freie Position wählen':FEATURE_TYPES[$('feature-type').value]+' · Feld antippen':tool==='prison'?'Gefängnis platzieren':tool==='wall'?'Höhleneingang zeichnen':tool==='fog'?'Gebiet '+(zone+1)+' zeichnen':tool==='move'?'Feld verschieben':tool==='erase'?'Feld löschen':tool==='pan'?'Ansicht bewegen':label(sel)+' · setzen';$('export-ready').disabled=!st.complete;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;draw();
 }
 function select(r){sel={...r};render();}
 function next(){if(sel.kind==='side'||!$('auto-next').checked)return;
  if(sel.kind==='enemy'||sel.kind==='spawn'){const free=refs(s).filter(r=>r.kind===sel.kind&&!getField(s,r));const n=free.find(r=>r.index>sel.index)||free[0];if(n)sel=n;render();return;}
- if(sel.kind==='start'&&sel.index===1){const i=COLORS.indexOf(sel.color);if(i<2)sel={kind:'start',color:COLORS[i+1],index:0};}
- else{const count=sel.kind==='track'?s.track.length:sel.kind==='boss'?s.bosses.length:sel.kind==='start'?2:1;if(sel.index+1<count)sel.index++;}
+ if(sel.kind==='start'&&sel.index===startSlots(PART)-1){const i=COLORS.indexOf(sel.color);if(i<2)sel={kind:'start',color:COLORS[i+1],index:0};}
+ else{const count=sel.kind==='track'?s.track.length:sel.kind==='boss'?s.bosses.length:sel.kind==='start'?startSlots(PART):1;if(sel.index+1<count)sel.index++;}
  render();
 }
 function adjusted(p,ref,equal=true){let x=p.x,y=p.y;const gap=Number($('spacing').value),prev=ref.kind==='track'&&ref.index>0?s.track[ref.index-1]:null;
@@ -179,18 +180,18 @@ for(const id of ['spacing','show-grid','show-path','show-numbers','opacity'])$(i
 $('zoom-in').onclick=()=>zoom(scale*1.25);$('zoom-out').onclick=()=>zoom(scale/1.25);$('zoom-reset').onclick=()=>{scale=1;origin={x:0,y:0};clampView();};
 $('undo').onclick=()=>{sideAnchor=null;reconnectId=null;if(undo.length){redo.push(s);s=undo.pop();save();render();}};$('redo').onclick=()=>{sideAnchor=null;reconnectId=null;if(redo.length){undo.push(s);s=redo.pop();save();render();}};
 function clearBoard(){
- if(!confirm('Ganzes Teil-2-Brett löschen? Alle Lauffelder, Startplätze, Bossfelder, Gebiete, Höhleneingang, Gefängnis, Feinde und Spezialfelder werden entfernt. Du kannst dies über Rückgängig wiederherstellen.'))return;
+ if(!confirm('Ganzes '+partName+'-Brett löschen? Alle Lauffelder, Startplätze, Bossfelder, Gebiete, Höhleneingang, Gefängnis, Feinde und Spezialfelder werden entfernt. Du kannst dies über Rückgängig wiederherstellen.'))return;
  drawing=false;outline=[];sideAnchor=null;reconnectId=null;zone=0;tool='place';sel={kind:'track',index:0};$('fog-preview').value=4;scale=1;origin={x:0,y:0};
  if(change(()=>blank(s.track.length,s.bosses.length))){showPanel('fields');render();message('Brett vollständig geleert. Rückgängig stellt deinen Entwurf wieder her.');}
 }
 $('blank').onclick=clearBoard;$('clear-board').onclick=clearBoard;
-$('template').onclick=()=>{if(confirm('Aktuellen Teil-2-Entwurf durch Schlangenweg ersetzen?'))change(()=>template(s.track.length,s.bosses.length));};
-$('save').onclick=()=>{if(save())message('Teil-2-Entwurf lokal gesichert.');};
+$('template').onclick=()=>{if(confirm('Aktuellen '+partName+'-Entwurf durch Schlangenweg ersetzen?'))change(()=>template(s.track.length,s.bosses.length));};
+$('save').onclick=()=>{if(save())message(partName+'-Entwurf lokal gesichert.');};
 $('photo').onchange=()=>{const f=$('photo').files[0];if(!f)return;if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(f);draw();};
 $('remove-photo').onclick=()=>{if(photo)URL.revokeObjectURL(photo);photo=null;$('photo').value='';draw();};
-function download(ready){if(ready&&!status(s).complete)return;const u=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=ready?'dog-grinch-teil2-brett.json':'dog-grinch-teil2-entwurf.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function download(ready){if(ready&&!status(s).complete)return;const u=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='dog-grinch-teil'+PART+(ready?'-brett.json':'-entwurf.json');a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('export-draft').onclick=()=>download(false);$('export-ready').onclick=()=>download(true);
-$('import').onchange=async()=>{try{const f=$('import').files[0];if(f){const n=normalize(JSON.parse(await f.text()));if(confirm('Teil-2-Entwurf durch Import ersetzen?')){commit(n);select({kind:'track',index:0});message('Teil-2-Layout importiert.');}}}catch(e){message(e.message,true);}finally{$('import').value='';}};
+$('import').onchange=async()=>{try{const f=$('import').files[0];if(f){const n=normalize(JSON.parse(await f.text()));if(confirm(partName+'-Entwurf durch Import ersetzen?')){commit(n);select({kind:'track',index:0});message(partName+'-Layout importiert.');}}}catch(e){message(e.message,true);}finally{$('import').value='';}};
 for(const [type,name] of Object.entries(FEATURE_TYPES)){const o=document.createElement('option');o.value=type;o.textContent=name;$('feature-type').append(o);const b=document.createElement('button');b.type='button';b.dataset.featureChoice=type;const icon=document.createElement('span');icon.textContent=name.split(' ')[0];b.append(icon,document.createTextNode(name.slice(name.indexOf(' ')+1)));b.onclick=()=>{if(!discardOutline())return;$('feature-type').value=type;featureGroup();$('place-feature').click();};$('feature-picker').append(b);}
 for(const [id,values] of [['lever-mode',LEVER_MODES],['lever-effect',LEVER_EFFECTS],['lever-owner',LEVER_OWNERS]])for(const [value,name] of Object.entries(values)){const opt=document.createElement('option');opt.value=value;opt.textContent=name;$(id).append(opt);}
 let sideAnchor=null,reconnectId=null;

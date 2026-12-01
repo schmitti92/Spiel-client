@@ -2,7 +2,7 @@ name: DOG Grinch board builder part 2
 on:
   push:
     branches: [main]
-    paths: ['DOG/editor-part2*', 'DOG/editor.html', 'tests/dog-board-part2.test.mjs', '.github/workflows/dog-board-part2.yml']
+    paths: ['DOG/editor-part2*', 'DOG/editor-part3*', 'DOG/editor.html', 'tests/dog-board-part2.test.mjs', '.github/workflows/dog-board-part2.yml']
   workflow_dispatch:
 jobs:
   editor:

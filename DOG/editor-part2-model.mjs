@@ -2,16 +2,19 @@ export const SIZE=1000, COLORS=['red','blue','green'], MAX_TRACK=300, MAX_BOSSES
 const validInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const validPoint=p=>p!==null&&typeof p==='object'&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=16&&p.x<=984&&p.y>=16&&p.y<=984;
 const point=p=>({x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100});
-export function blank(count=160,bosses=1){
+export const startSlots=part=>part===3?5:2;
+export const editorStorageKey=part=>part===3?'dog-grinch-board-editor-part3-v1':'dog-grinch-board-editor-part2-v1';
+export function blank(count=160,bosses=1,part=2){
+ if(![2,3].includes(part))throw Error('Ungültiger Brett-Teil');
  if(!validInt(count,1,MAX_TRACK)||!validInt(bosses,1,MAX_BOSSES))throw Error('Ungültige Feldanzahl');
- return {schema:'dog-grinch-board-v1',part:2,size:SIZE,track:Array(count).fill(null),starts:Object.fromEntries(COLORS.map(c=>[c,[null,null]])),strike:null,bosses:Array(bosses).fill(null),areas:defaultAreas(count),features:[],areaOverrides:{},sideFields:[],wall:null,prison:null,enemies:[],spawnPoints:[]};
+ return {schema:'dog-grinch-board-v1',part,size:SIZE,track:Array(count).fill(null),starts:Object.fromEntries(COLORS.map(c=>[c,Array(startSlots(part)).fill(null)])),strike:null,bosses:Array(bosses).fill(null),areas:defaultAreas(count),features:[],areaOverrides:{},sideFields:[],wall:null,prison:null,enemies:[],spawnPoints:[]};
 }
-export function normalize(raw){
- if(!raw||raw.schema!=='dog-grinch-board-v1'||raw.part!==2||raw.size!==SIZE||!Array.isArray(raw.track)||!Array.isArray(raw.bosses))throw Error('Kein Teil-2-Brett');
- const s=blank(raw.track.length,raw.bosses.length);
+export function normalize(raw,expectedPart=raw?.part){
+ if(!raw||raw.schema!=='dog-grinch-board-v1'||(![2,3].includes(raw.part)||raw.part!==expectedPart)||raw.size!==SIZE||!Array.isArray(raw.track)||!Array.isArray(raw.bosses))throw Error('Das Layout gehört nicht zu diesem Brett-Teil.');
+ const s=blank(raw.track.length,raw.bosses.length,raw.part);
  const clean=p=>{if(p===null)return null;if(!validPoint(p))throw Error('Ungültige Koordinaten');return point(p);};
  s.track=raw.track.map(clean);
- for(const c of COLORS){if(!Array.isArray(raw.starts?.[c])||raw.starts[c].length!==2)throw Error('Genau zwei Startplätze je Farbe nötig');s.starts[c]=raw.starts[c].map(clean);}
+ for(const c of COLORS){if(!Array.isArray(raw.starts?.[c])||raw.starts[c].length!==startSlots(raw.part))throw Error('Genau '+startSlots(raw.part)+' Startplätze je Farbe nötig');s.starts[c]=raw.starts[c].map(clean);}
  s.strike=clean(raw.strike);
  s.bosses=raw.bosses.map(b=>{
   if(b===null)return null;
@@ -40,7 +43,7 @@ export function getField(s,ref){
  return null;
 }
 export function refs(s){
- return [...s.track.map((_,index)=>({kind:'track',index})),...COLORS.flatMap(color=>[0,1].map(index=>({kind:'start',color,index}))),{kind:'strike'},...s.bosses.map((_,index)=>({kind:'boss',index})),...s.sideFields.map(f=>({kind:'side',index:f.id})),...Array.from({length:Math.min(150,s.enemies.length+1)},(_,index)=>({kind:'enemy',index})),...Array.from({length:Math.min(50,s.spawnPoints.length+1)},(_,index)=>({kind:'spawn',index}))];
+ return [...s.track.map((_,index)=>({kind:'track',index})),...COLORS.flatMap(color=>s.starts[color].map((_,index)=>({kind:'start',color,index}))),{kind:'strike'},...s.bosses.map((_,index)=>({kind:'boss',index})),...s.sideFields.map(f=>({kind:'side',index:f.id})),...Array.from({length:Math.min(150,s.enemies.length+1)},(_,index)=>({kind:'enemy',index})),...Array.from({length:Math.min(50,s.spawnPoints.length+1)},(_,index)=>({kind:'spawn',index}))];
 }
 export const key=r=>r.kind+':'+(r.color??'')+':'+(r.index??0);
 export function conflicts(s){
@@ -59,7 +62,7 @@ export function setField(s,r,p){
  const v=p===null?null:r.kind==='boss'&&p.trackIndex!==undefined?{trackIndex:p.trackIndex}:point(p);
  if(r.kind==='track'&&validInt(r.index,0,n.track.length-1)){
   n.track[r.index]=v;if(v===null){n.bosses=n.bosses.map(b=>b?.trackIndex===r.index?null:b);n.features=n.features.filter(f=>f.trackIndex!==r.index);delete n.areaOverrides[r.index];n.sideFields=n.sideFields.map(f=>f.anchor===r.index?{...f,anchor:null}:f);}
- }else if(r.kind==='start'&&COLORS.includes(r.color)&&validInt(r.index,0,1))n.starts[r.color][r.index]=v;
+ }else if(r.kind==='start'&&COLORS.includes(r.color)&&validInt(r.index,0,n.starts[r.color].length-1))n.starts[r.color][r.index]=v;
  else if(r.kind==='strike')n.strike=v;
  else if(r.kind==='boss'&&validInt(r.index,0,n.bosses.length-1))n.bosses[r.index]=v;
  else throw Error('Ungültiges Feld');
@@ -75,15 +78,15 @@ export function resize(s,count,bossCount){
 export function status(s){
  const track=s.track.filter(Boolean).length,starts=COLORS.reduce((n,c)=>n+s.starts[c].filter(Boolean).length,0),bosses=s.bosses.filter(Boolean).length;
  const adventureIssues=featureIssues(s),zoneIssues=areaIssues(s);
- return {track,starts,bosses,strike:Number(Boolean(s.strike)),adventureIssues,zoneIssues,complete:track===s.track.length&&starts===6&&bosses===s.bosses.length&&Boolean(s.strike)&&!conflicts(s).length&&!adventureIssues.length&&!zoneIssues.length};
+ return {track,starts,bosses,strike:Number(Boolean(s.strike)),adventureIssues,zoneIssues,complete:track===s.track.length&&starts===3*startSlots(s.part)&&bosses===s.bosses.length&&(s.part===3||Boolean(s.strike))&&!conflicts(s).length&&!adventureIssues.length&&!zoneIssues.length};
 }
-export function template(count=160,bossCount=3){
- const s=blank(count,bossCount),cols=Math.ceil(Math.sqrt(count*1.45)),rows=Math.ceil(count/cols);
+export function template(count=160,bossCount=3,part=2){
+ const s=blank(count,bossCount,part),cols=Math.ceil(Math.sqrt(count*1.45)),rows=Math.ceil(count/cols);
  const gap=Math.min(44,Math.floor(850/Math.max(cols-1,rows-1,1)));
  if(gap<26)throw Error('Zu viele Felder für die automatische Vorlage');
  s.track=s.track.map((_,i)=>{const row=Math.floor(i/cols),col=i%cols;return {x:75+(row%2?cols-1-col:col)*gap,y:140+row*gap};});
- COLORS.forEach((c,i)=>s.starts[c]=[{x:75+i*100,y:55},{x:110+i*100,y:55}]);
- s.strike={x:410,y:55};
+ if(part===3){COLORS.forEach((c,i)=>s.starts[c]=Array.from({length:5},(_,k)=>({x:55+(i*5+k)*35,y:55})));s.strike={x:620,y:55};}
+ else{COLORS.forEach((c,i)=>s.starts[c]=[{x:75+i*100,y:55},{x:110+i*100,y:55}]);s.strike={x:410,y:55};}
  s.bosses=s.bosses.map((_,i)=>i<count?{trackIndex:Math.floor((i+1)*count/(bossCount+1))}:null);
  // When there are more boss slots than distinct track fields, leave extras unplaced.
  const seen=new Set();s.bosses=s.bosses.map(b=>b&&seen.has(b.trackIndex)?null:b?(seen.add(b.trackIndex),b):null);
