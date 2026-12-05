@@ -147,13 +147,14 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
     <h2>Deine Nikolausgeschichte</h2>
     <video id="nikClip" controls playsinline preload="metadata"></video>
     <p id="nikClipStatus" role="status"></p>
-    <button id="nikNext" class="nik-action" type="button">Weiter zum Brief</button>
+    <button id="nikNext" class="nik-action" type="button" hidden>Video erneut laden</button>
   </div>
   <div id="nikSealed" hidden>
     <div class="nik-envelope" aria-hidden="true"></div>
     <h2 id="nikAddress"></h2>
     <p>Dein Brief ist angekommen. Was der Nikolaus wohl für dich vorbereitet hat?</p>
     <button id="nikOpen" class="nik-action" type="button">Wachssiegel öffnen</button>
+    <p id="nikLetterError" role="status"></p>
   </div>
   <article id="nikLetter" hidden>
     <div class="nik-meta">NIKOLAUSPOST · 6. DEZEMBER 2026</div>
@@ -298,22 +299,25 @@ const nikButton=document.getElementById('nikolausPost');
 const nikEntry=document.getElementById('nikEntry'),nikSealed=document.getElementById('nikSealed'),nikLetter=document.getElementById('nikLetter'),nikClips=document.getElementById('nikClips'),nikClip=document.getElementById('nikClip');
 const nikName=document.getElementById('nikName'),nikError=document.getElementById('nikError'),nikSubmit=document.getElementById('nikSubmit');
 const nikFinishedKey='advent-nikolaus-film-finished-'+YEAR;
-let nikFinished=false,nikData=null,nikSession=0,nikClipIndex=0,nikActiveClips=[];
+let nikFinished=false,nikData=null,nikSession=0,nikSelectedName="",nikPersonalFinished=false;
 try{nikFinished=localStorage.getItem(nikFinishedKey)==='1';}catch(_){}
 const nikMessages=Object.freeze({
   Janina:'Liebe Janina, heute möchte ich dir etwas schenken, das dir ein Lächeln ins Gesicht zaubert. Mit deinem Humor und deiner Art bringst du so viel Freude in die Familie. Vergiss nie, dass deine Zeit, dein Lachen und die kleinen gemeinsamen Augenblicke kostbarer sind als jedes Geschenk. Als kleinen Nikolausgruß habe ich dir außerdem etwas in diesen Brief gelegt.',
   Petra:'Liebe Petra, zwischen all den Vorbereitungen, dem Weihnachtszauber und den vielen kleinen Dingen, die du für andere tust, darfst du heute einmal selbst beschenkt werden. Schön, dass es dich gibt und dass du mit deiner Wärme und deinem Humor unsere Weihnachtszeit bereicherst. Heute ist diese kleine Überraschung nur für dich.',
   Martin:'Lieber Martin, sogar der Nikolaus braucht manchmal jemanden, der mit anpackt, gute Laune mitbringt und das Leben nicht immer zu ernst nimmt. Deshalb habe ich heute einen ganz besonderen Gruß für dich dabei. Gönn dir etwas Schönes und denk daran: Die besten Geschenke sind die Menschen, mit denen wir unsere Zeit teilen.'
 });
-// When the two personal films are ready, insert their actual relative MP4 paths here in scene order.
-const nikPersonalClips=Object.freeze({Janina:[],Petra:[],Martin:[]});
+// Each recipient has one individual film, followed by their own Nikolausbrief.
+const nikPersonalClips=Object.freeze({Janina:"Janina.mp4",Petra:"Petra.mp4",Martin:"Martin.mp4"});
 function nikStage(stage){
   for(const node of [nikEntry,nikClips,nikSealed,nikLetter])node.hidden=node!==stage;
   nikDialog.setAttribute('aria-label',stage===nikLetter?'Persönlicher Nikolausbrief':'Post vom Nikolaus');
   nikDialog.scrollTop=0;
 }
 function nikReset(){
-  nikSession++;nikData=null;nikClipIndex=0;nikActiveClips=[];
+  nikSession++;nikData=null;nikSelectedName="";nikPersonalFinished=false;
+  document.getElementById("nikOpen").disabled=false;
+  document.getElementById("nikOpen").textContent="Wachssiegel öffnen";
+  document.getElementById("nikLetterError").textContent="";
   nikClip.onended=null;nikClip.onerror=null;nikClip.pause();nikClip.removeAttribute('src');nikClip.load();
   document.getElementById('nikCode').value='';
   document.getElementById('nikCopyStatus').textContent='';
@@ -329,54 +333,66 @@ function nikReady(){
   nikButton.hidden=false;showNikolausPost();
 }
 function nikShowEnvelope(){
-  if(!nikDialog.open||!nikData)return;
+  if(!nikDialog.open||!nikSelectedName||!nikPersonalFinished)return;
   nikClip.onended=null;nikClip.onerror=null;nikClip.pause();nikClip.removeAttribute('src');nikClip.load();
-  document.getElementById('nikAddress').textContent='Für '+nikData.name;
+  document.getElementById('nikAddress').textContent='Für '+nikSelectedName;
   nikStage(nikSealed);document.getElementById('nikOpen').focus();
 }
-function nikPlayNext(){
-  if(!nikDialog.open||!nikData)return;
-  const path=nikActiveClips[nikClipIndex++];
-  if(!path){nikShowEnvelope();return;}
+function nikPlayPersonal(){
+  if(!nikDialog.open||!nikSelectedName)return;
+  const name=nikSelectedName,session=nikSession;
+  nikPersonalFinished=false;
+  const retry=document.getElementById('nikNext'),status=document.getElementById('nikClipStatus');
+  retry.hidden=true;
   nikStage(nikClips);
-  document.getElementById('nikClipStatus').textContent='Szene '+nikClipIndex+' von '+nikActiveClips.length;
-  nikClip.onended=nikPlayNext;
-  nikClip.onerror=()=>{document.getElementById('nikClipStatus').textContent='Die Szene ist gerade nicht verfügbar. Du kannst zum Brief weitergehen.';};
-  nikClip.src=path;nikClip.load();nikClip.play().catch(()=>{});
+  status.textContent='Ein persönlicher Nikolausgruß für '+name;
+  nikClip.onended=()=>{
+    if(session!==nikSession||name!==nikSelectedName||!nikDialog.open)return;
+    nikPersonalFinished=true;nikShowEnvelope();
+  };
+  nikClip.onerror=()=>{
+    if(session!==nikSession||!nikDialog.open)return;
+    status.textContent='Dein Video konnte nicht geladen werden. Bitte versuche es erneut.';
+    retry.hidden=false;
+  };
+  nikClip.src=nikPersonalClips[name];nikClip.load();
+  nikClip.play().catch(()=>{if(session===nikSession&&nikDialog.open&&!nikClip.error)status.textContent='Tippe auf ▶, um deinen persönlichen Film abzuspielen.';});
 }
 nikButton.addEventListener('click',showNikolausPost);
 movie.addEventListener('ended',nikReady);
 document.getElementById('nikClose').addEventListener('click',()=>nikDialog.close());
 nikDialog.addEventListener('close',nikReset);
-document.getElementById('nikNext').addEventListener('click',nikPlayNext);
-document.getElementById('nikForm').addEventListener('submit',async event=>{
+document.getElementById('nikNext').addEventListener('click',nikPlayPersonal);
+document.getElementById('nikForm').addEventListener('submit',event=>{
   event.preventDefault();
-  if(currentDay!==6||!nikolausAllowed||!nikFinished||nikSubmit.disabled)return;
-  const name=nikName.value.trim();
-  if(!name)return;
-  const session=nikSession;nikSubmit.disabled=true;nikSubmit.textContent='Der Nikolaus sucht deinen Brief …';nikError.textContent='';
+  if(currentDay!==6||!nikolausAllowed||!nikFinished)return;
+  const input=nikName.value.trim().toLowerCase();
+  const name=Object.keys(nikPersonalClips).find(n=>n.toLowerCase()===input);
+  if(!name){nikError.textContent='Der Nikolaus findet keinen Brief unter diesem Namen. Prüfe deinen Vornamen.';return;}
+  nikError.textContent='';nikSelectedName=name;nikData=null;
+  nikPlayPersonal();
+});
+document.getElementById('nikOpen').addEventListener('click',async()=>{
+  const button=document.getElementById('nikOpen'),error=document.getElementById('nikLetterError');
+  if(currentDay!==6||!nikolausAllowed||!nikPersonalFinished||!nikSelectedName||!nikDialog.open||button.disabled)return;
+  const name=nikSelectedName,session=nikSession;
+  button.disabled=true;button.textContent='Dein Brief wird geöffnet …';error.textContent='';
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   try{
     const response=await fetch('https://serverfinal-ynbe.onrender.com/api/advent/nikolaus-letter',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({name}),signal:controller.signal});
     if(session!==nikSession||!nikDialog.open)return;
-    if(response.status===404){nikError.textContent='Der Nikolaus findet noch keinen Brief unter diesem Namen. Prüfe deinen Vornamen.';return;}
-    if(response.status===403){nikError.textContent='Deine Nikolauspost ist erst ab 06:00 Uhr verfügbar.';return;}
+    if(response.status===403){error.textContent='Deine Nikolauspost ist erst ab 06:00 Uhr verfügbar.';return;}
     if(!response.ok)throw Error('not ready');
     const data=await response.json();
-    if(session!==nikSession||!nikDialog.open)return;
-    if(!data.ok||!Object.prototype.hasOwnProperty.call(nikMessages,data.name)||typeof data.code!=='string'||!data.code)throw Error('invalid response');
-    nikData=data;nikActiveClips=nikPersonalClips[data.name];nikClipIndex=0;
-    nikPlayNext();
-  }catch(_err){if(session===nikSession)nikError.textContent='Die Nikolauspost ist gerade nicht erreichbar. Bitte versuche es noch einmal.';}
-  finally{clearTimeout(timeout);if(session===nikSession){nikSubmit.disabled=false;nikSubmit.textContent='Meinen Brief finden ✉️';}}
-});
-document.getElementById('nikOpen').addEventListener('click',()=>{
-  if(currentDay!==6||!nikolausAllowed||!nikData)return;
-  document.getElementById('nikSalutation').textContent=(nikData.name==='Martin'?'Lieber ':'Liebe ')+nikData.name+'!';
-  // The greeting already appears above the individual letter.
-  document.getElementById('nikMessage').textContent=nikMessages[nikData.name].replace(/^(Liebe|Lieber) [^,]+, /,'');
-  document.getElementById('nikCode').value=nikData.code;
-  nikStage(nikLetter);document.getElementById('nikCopy').focus();
+    if(session!==nikSession||!nikDialog.open||name!==nikSelectedName)return;
+    if(!data.ok||data.name!==name||typeof data.code!=='string'||!data.code)throw Error('invalid response');
+    nikData=data;
+    document.getElementById('nikSalutation').textContent=(name==='Martin'?'Lieber ':'Liebe ')+name+'!';
+    document.getElementById('nikMessage').textContent=nikMessages[name].replace(/^(Liebe|Lieber) [^,]+, /,'');
+    document.getElementById('nikCode').value=data.code;
+    nikStage(nikLetter);document.getElementById('nikCopy').focus();
+  }catch(_err){if(session===nikSession&&nikDialog.open)error.textContent='Dein Brief ist gerade nicht erreichbar. Bitte versuche es noch einmal.';}
+  finally{clearTimeout(timeout);if(session===nikSession){button.disabled=false;button.textContent='Wachssiegel öffnen';}}
 });
 document.getElementById('nikCopy').addEventListener('click',async()=>{
   if(!nikData)return;
