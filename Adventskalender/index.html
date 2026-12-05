@@ -131,6 +131,8 @@ function berlinDate(now=new Date()){
 }
 function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
+  // Nikolaustürchen: 06:00 Uhr deutscher Zeit (MEZ), auch in der Vorschau.
+  if(day===6 && now.getTime()<Date.UTC(YEAR,11,6,5,0,0))return false;
   if(preview)return true;
   const date=berlinDate(now);
   return date.year>YEAR || (date.year===YEAR && date.month===12 && date.day>=day);
@@ -156,7 +158,7 @@ function refreshDoors(){
   hotspotElements.forEach(element=>{
     const day=Number(element.dataset.day), allowed=unlocked(day);
     element.classList.toggle('locked',!allowed);
-    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember`);
+    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember${day===6?' um 06:00 Uhr':''}`);
   });
 }
 function showNotice(message){
@@ -169,7 +171,7 @@ function tryOpen(door,element){
   if(!unlocked(door.day)){
     element.classList.remove('shake');void element.getBoundingClientRect();element.classList.add('shake');
     setTimeout(()=>element.classList.remove('shake'),370);
-    showNotice(`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
+    showNotice(`Dieses Türchen öffnet sich am ${door.day}. Dezember${door.day===6?' um 06:00 Uhr':''}.`);
     return;
   }
   opening=true; openingElement=element;
@@ -263,14 +265,14 @@ document.getElementById('secretSettings').addEventListener('click',()=>{
   if(!viewer.hidden||opening||settingsDialog.open)return;
   settingsPin.value='';settingsError.textContent='';
   settingsOff.hidden=!preview;
-  settingsStatus.textContent=preview?'Vorschau aktiv. Alle Türchen sind freigeschaltet.':'Gib den PIN ein, um alle Türchen zu öffnen.';
+  settingsStatus.textContent=preview?(unlocked(6)?'Vorschau aktiv. Alle Türchen sind freigeschaltet.':'Vorschau aktiv. Türchen 6 bleibt bis zum 6. Dezember um 06:00 Uhr gesperrt.'):'Gib den PIN ein, um die Vorschau zu aktivieren.';
   settingsDialog.showModal();settingsPin.focus();
 });
 document.getElementById('settingsForm').addEventListener('submit',event=>{
   event.preventDefault();
   if(settingsPin.value.trim()!=='123'){settingsError.textContent='Falscher PIN.';settingsPin.select();return;}
   preview=true;refreshDoors();settingsPin.value='';settingsDialog.close();
-  showNotice('Vorschau aktiv: Alle 24 Türchen sind freigeschaltet.');
+  showNotice(unlocked(6)?'Vorschau aktiv: Alle 24 Türchen sind freigeschaltet.':'Vorschau aktiv: Türchen 6 öffnet erst am 6. Dezember um 06:00 Uhr.');
 });
 document.getElementById('settingsCancel').addEventListener('click',()=>settingsDialog.close());
 settingsOff.addEventListener('click',()=>{
