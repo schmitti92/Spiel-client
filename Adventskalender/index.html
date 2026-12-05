@@ -91,7 +91,12 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 .nik-meta{text-align:center;font-size:12px;letter-spacing:.1em;color:#795a35}
 #nikGift{margin:18px 0;padding:16px 10px;border:1px solid #af853b;border-radius:10px;text-align:center;background:#ffedc7}
 #nikGift strong{display:block;font:700 33px Georgia,serif;color:#8e5d22;margin:5px 0}
-#nikCode{width:100%;font:700 clamp(13px,3.8vw,18px) monospace;text-align:center;border:1px solid #bb965f;border-radius:7px;background:#fff9e9;color:#3f2a1c;padding:11px 3px;margin:12px 0;user-select:all}
+ .nik-code-row{display:flex;align-items:stretch;gap:6px;margin:12px 0 4px}
+#nikCode{flex:1;min-width:0;width:0;font:700 clamp(11px,3.2vw,17px) monospace;text-align:center;border:1px solid #bb965f;border-radius:7px;background:#fff9e9;color:#3f2a1c;padding:11px 3px;margin:0;user-select:all}
+#nikCopy{width:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(11px,3vw,14px);padding:10px 9px;border-radius:7px;white-space:nowrap;min-height:44px}
+#nikCopy svg{width:16px;height:16px;flex-shrink:0}
+#nikCopyStatus{margin:4px 0 10px;min-height:1.5em;color:#35623c;font-size:13px;font-weight:600}
+@media(max-width:350px){#nikCopy{padding-inline:7px}#nikCopy svg{display:none}}
 @keyframes nik-unfold{from{opacity:0;transform:translateY(12px) scaleY(.2);transform-origin:top}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#nikLetter{animation:none}}
 </style>
@@ -165,8 +170,10 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
       🎁 Eine kleine Überraschung
       <strong>5,00 €</strong>
       Amazon-Gutschein
-      <input id="nikCode" readonly aria-label="Dein Amazon-Gutscheincode">
-      <button id="nikCopy" class="nik-action" type="button">Gutscheincode kopieren</button>
+      <div class="nik-code-row">
+        <input id="nikCode" readonly aria-label="Dein Amazon-Gutscheincode">
+        <button id="nikCopy" class="nik-action" type="button" aria-label="Amazon-Gutscheincode kopieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Kopieren</span></button>
+      </div>
       <p id="nikCopyStatus" role="status"></p>
       <a href="https://www.amazon.de/gc/redeem" target="_blank" rel="noopener noreferrer" style="color:#7a3422">Bei Amazon einlösen</a>
     </div>
