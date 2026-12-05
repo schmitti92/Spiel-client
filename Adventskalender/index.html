@@ -130,6 +130,8 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 #nikCopyStatus:empty{min-height:0;margin:0}
 #nikRedeem{font-size:14px;margin-top:9px}
 #nikDemoNotice{font-family:system-ui,sans-serif;margin:8px 0}
+#nikRevealOriginal{font-size:13px;margin:8px 0;background:#f9edd3;color:#75462b;border:1px solid #b68b49;border-radius:5px}
+#nikRevealStatus{font:600 12px/1.5 system-ui,sans-serif;color:#83442d;margin:5px 0}
 @media(max-width:380px){#nikLetter{padding:24px 17px} .nik-letter-seal{flex-basis:54px} #nikGift{padding:12px 7px} #nikCode{font-size:11px} }
 </style>
 </head>
@@ -225,6 +227,8 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
       </div>
       <p id="nikCopyStatus" role="status"></p>
       <p id="nikDemoNotice" hidden>VORSCHAU · Nur ein Testcode, kein echter Gutschein.</p>
+      <button id="nikRevealOriginal" class="nik-action" type="button" hidden>Originalcode kurz anzeigen</button>
+      <p id="nikRevealStatus" role="status" hidden></p>
       <a id="nikRedeem" class="nik-action" href="https://www.amazon.de/gc/redeem" target="_blank" rel="noopener noreferrer">Bei Amazon einlösen ↗</a>
     </div>
 
@@ -355,7 +359,7 @@ const nikButton=document.getElementById('nikolausPost');
 const nikEntry=document.getElementById('nikEntry'),nikSealed=document.getElementById('nikSealed'),nikLetter=document.getElementById('nikLetter'),nikClips=document.getElementById('nikClips'),nikClip=document.getElementById('nikClip');
 const nikName=document.getElementById('nikName'),nikError=document.getElementById('nikError'),nikSubmit=document.getElementById('nikSubmit');
 const nikFinishedKey='advent-nikolaus-film-finished-'+YEAR;
-let nikFinished=false,nikData=null,nikSession=0,nikSelectedName="",nikPersonalFinished=false;
+let nikFinished=false,nikData=null,nikSession=0,nikSelectedName="",nikPersonalFinished=false,nikRevealTimer=null,nikRevealVersion=0;
 try{nikFinished=localStorage.getItem(nikFinishedKey)==='1';}catch(_){}
 const nikMessages=Object.freeze({
   "Janina": "Wenn ich in diesen Tagen meine Briefe schreibe, denke ich darüber nach, was Weihnachten wirklich besonders macht. Es sind nicht die großen Geschenke, sondern die Menschen, mit denen wir lachen, Erinnerungen sammeln und einfach wir selbst sein dürfen.\n\nIch wünsche dir, dass du dir deinen Humor und deine Freude am Leben bewahrst. Und dass du auch in den Tagen, an denen nicht alles nach Plan läuft, Menschen an deiner Seite hast, die dich auffangen und dir ein Lächeln schenken.\n\nMöge Gott dir in dieser Adventszeit immer wieder kleine Lichtblicke schenken. Und weil man sich manchmal auch selbst eine Freude machen darf, habe ich dir eine Kleinigkeit in diesen Brief gelegt.",
@@ -371,8 +375,14 @@ function nikStage(stage){
 }
 function nikReset(){
   nikSession++;nikData=null;nikSelectedName="";nikPersonalFinished=false;
+  nikRevealVersion++;clearTimeout(nikRevealTimer);
+  document.getElementById("nikRevealOriginal").hidden=true;
+  document.getElementById("nikRevealOriginal").disabled=false;
+  document.getElementById("nikRevealStatus").hidden=true;
+  document.getElementById("nikRevealStatus").textContent="";
   document.getElementById("nikPreviewBanner").hidden=!preview;
   document.getElementById("nikDemoNotice").hidden=true;
+  document.getElementById("nikDemoNotice").textContent="VORSCHAU · Nur ein Testcode, kein echter Gutschein.";
   document.getElementById("nikOpen").disabled=false;
   document.getElementById("nikOpen").textContent="Wachssiegel öffnen";
   document.getElementById("nikLetterError").textContent="";
@@ -438,6 +448,7 @@ function nikDisplayLetter(data,isDemo=false){
   document.getElementById('nikMessage').textContent=nikMessages[name];
   document.getElementById('nikCode').value=data.code;
   document.getElementById('nikDemoNotice').hidden=!isDemo;
+  document.getElementById('nikRevealOriginal').hidden=!isDemo;
   nikStage(nikLetter);document.getElementById('nikCopy').focus();
 }
 document.getElementById('nikOpen').addEventListener('click',async()=>{
@@ -457,6 +468,39 @@ document.getElementById('nikOpen').addEventListener('click',async()=>{
     nikDisplayLetter(data);
   }catch(_err){if(session===nikSession&&nikDialog.open)error.textContent='Dein Brief ist gerade nicht erreichbar. Bitte versuche es noch einmal.';}
   finally{clearTimeout(timeout);if(session===nikSession){button.disabled=false;button.textContent='Wachssiegel öffnen';}}
+});
+document.getElementById('nikRevealOriginal').addEventListener('click',async()=>{
+  if(!preview||!nikDialog.open||!nikData||!nikSelectedName||nikLetter.hidden)return;
+  const name=nikSelectedName,session=nikSession,version=++nikRevealVersion;
+  const button=document.getElementById('nikRevealOriginal'),status=document.getElementById('nikRevealStatus'),notice=document.getElementById('nikDemoNotice');
+  const secret=window.prompt('Privater Prüfcode für Original-Gutscheine:');
+  if(!secret)return;
+  clearTimeout(nikRevealTimer);
+  const demo={ok:true,name,code:'TEST-'+name.toUpperCase()+'-0000',amount:5};
+  nikData=demo;document.getElementById('nikCode').value=demo.code;
+  notice.textContent='VORSCHAU · Nur ein Testcode, kein echter Gutschein.';
+  button.disabled=true;status.hidden=false;status.textContent='Originalcode wird geprüft …';
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+    const response=await fetch('https://serverfinal-ynbe.onrender.com/api/advent/nikolaus-letter',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({name,preview:true,previewSecret:secret.trim()}),signal:controller.signal});
+    if(session!==nikSession||version!==nikRevealVersion||!nikDialog.open||!preview)return;
+    if(response.status===403){status.textContent='Prüfcode nicht akzeptiert.';return;}
+    if(!response.ok)throw Error('not ready');
+    const data=await response.json();
+    if(session!==nikSession||version!==nikRevealVersion||!nikDialog.open||!preview)return;
+    if(!data.ok||data.name!==name||typeof data.code!=='string'||!data.code)throw Error('invalid response');
+    nikData=data;document.getElementById('nikCode').value=data.code;
+    notice.textContent='VORSCHAU · Echter Gutschein – bitte nicht versehentlich einlösen.';
+    status.textContent='Originalcode sichtbar – wird nach 20 Sekunden wieder ausgeblendet.';
+    nikRevealTimer=setTimeout(()=>{
+      if(session!==nikSession||version!==nikRevealVersion||!nikDialog.open)return;
+      nikData=demo;document.getElementById('nikCode').value=demo.code;
+      notice.textContent='VORSCHAU · Nur ein Testcode, kein echter Gutschein.';
+      status.textContent='Originalcode wieder ausgeblendet.';
+      document.getElementById('nikCopyStatus').textContent='';
+    },20000);
+  }catch(_err){if(session===nikSession&&version===nikRevealVersion)status.textContent='Originalcode derzeit nicht erreichbar. Bitte erneut versuchen.';}
+  finally{clearTimeout(timeout);if(session===nikSession&&version===nikRevealVersion)button.disabled=false;}
 });
 document.getElementById('nikCopy').addEventListener('click',async()=>{
   if(!nikData)return;
