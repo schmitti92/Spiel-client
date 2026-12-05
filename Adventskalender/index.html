@@ -129,10 +129,38 @@ function berlinDate(now=new Date()){
   new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now).forEach(part=>{if(part.type!=='literal') result[part.type]=Number(part.value);});
   return result;
 }
+// Türchen 6 uses Render's clock only, including in preview mode.
+const NIKOLAUS_OPEN_AT=Date.UTC(YEAR,11,6,5,0,0);
+let nikolausAllowed=false, nikolausRequest=null, nikolausTimer=null;
+function checkNikolausTime(){
+  if(nikolausAllowed)return Promise.resolve(true);
+  if(nikolausRequest)return nikolausRequest;
+  clearTimeout(nikolausTimer);
+  nikolausRequest=(async()=>{
+    let retryIn=60000;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetch('https://serverfinal-ynbe.onrender.com/health?advent='+Math.random().toString(36).slice(2),{cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw new Error('Serverzeit nicht verfügbar');
+      const data=await response.json();
+      if(data.ok!==true||typeof data.ts!=='number'||!Number.isFinite(data.ts))throw new Error('Ungültige Serverzeit');
+      nikolausAllowed=data.ts>=NIKOLAUS_OPEN_AT;
+      retryIn=Math.max(500,Math.min(60000,NIKOLAUS_OPEN_AT-data.ts));
+    }catch(_err){nikolausAllowed=false;}
+    finally{
+      clearTimeout(timeout);
+      nikolausRequest=null;
+      refreshDoors();
+      if(!nikolausAllowed)nikolausTimer=setTimeout(checkNikolausTime,retryIn);
+    }
+    return nikolausAllowed;
+  })();
+  return nikolausRequest;
+}
 function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
-  // Nikolaustürchen: 06:00 Uhr deutscher Zeit (MEZ), auch in der Vorschau.
-  if(day===6 && now.getTime()<Date.UTC(YEAR,11,6,5,0,0))return false;
+  if(day===6)return nikolausAllowed;
   if(preview)return true;
   const date=berlinDate(now);
   return date.year>YEAR || (date.year===YEAR && date.month===12 && date.day>=day);
@@ -166,12 +194,16 @@ function showNotice(message){
   clearTimeout(noticeTimer);notice.textContent=message;notice.hidden=false;
   noticeTimer=setTimeout(()=>{notice.hidden=true;},3000);
 }
-function tryOpen(door,element){
-  if(opening)return;
+async function tryOpen(door,element){
+  if(opening||!viewer.hidden)return;
+  if(door.day===6&&!nikolausAllowed){
+    await checkNikolausTime();
+    if(opening||!viewer.hidden)return;
+  }
   if(!unlocked(door.day)){
     element.classList.remove('shake');void element.getBoundingClientRect();element.classList.add('shake');
     setTimeout(()=>element.classList.remove('shake'),370);
-    showNotice(`Dieses Türchen öffnet sich am ${door.day}. Dezember${door.day===6?' um 06:00 Uhr':''}.`);
+    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
     return;
   }
   opening=true; openingElement=element;
@@ -279,9 +311,9 @@ settingsOff.addEventListener('click',()=>{
   preview=false;refreshDoors();settingsDialog.close();
   showNotice('Vorschau beendet: Die tägliche Freischaltung ist wieder aktiv.');
 });
-createDoors();refreshDoors();
-window.addEventListener('focus',refreshDoors);
-document.addEventListener('visibilitychange',refreshDoors);
+createDoors();refreshDoors();checkNikolausTime();
+window.addEventListener('focus',()=>{refreshDoors();checkNikolausTime();});
+document.addEventListener('visibilitychange',()=>{refreshDoors();if(!document.hidden)checkNikolausTime();});
 setInterval(refreshDoors,60000);
 </script>
 </body></html>
