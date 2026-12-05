@@ -96,6 +96,10 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 #nikCopy{width:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(11px,3vw,14px);padding:10px 9px;border-radius:7px;white-space:nowrap;min-height:44px}
 #nikCopy svg{width:16px;height:16px;flex-shrink:0}
 #nikCopyStatus{margin:4px 0 10px;min-height:1.5em;color:#35623c;font-size:13px;font-weight:600}
+#nikRedeem{text-decoration:none;box-sizing:border-box;min-height:44px;text-align:center}
+#nikRedeem:hover,#nikRedeem:focus-visible{outline:2px solid #986530;outline-offset:3px}
+#nikDemoNotice{color:#8f3030;font-size:13px;font-weight:700;border:1px dashed #b68b49;border-radius:7px;padding:8px}
+#nikPreviewBanner{font-size:12px;letter-spacing:.07em;color:#ffdf93;border:1px solid #b68b49;border-radius:8px;padding:7px;margin:0 12px 12px}
 @media(max-width:350px){#nikCopy{padding-inline:7px}#nikCopy svg{display:none}}
 @keyframes nik-unfold{from{opacity:0;transform:translateY(12px) scaleY(.2);transform-origin:top}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#nikLetter{animation:none}}
@@ -138,6 +142,7 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 
 <dialog id="nikolausDialog" aria-labelledby="nikTitle">
   <button type="button" class="nik-close" id="nikClose" aria-label="Nikolauspost schließen">×</button>
+  <p id="nikPreviewBanner" hidden>VORSCHAU · keine echten Gutscheine</p>
   <div id="nikEntry">
     <div class="nik-envelope" aria-hidden="true"></div>
     <h2 id="nikTitle">Sie haben Post vom Nikolaus!</h2>
@@ -175,7 +180,8 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
         <button id="nikCopy" class="nik-action" type="button" aria-label="Amazon-Gutscheincode kopieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Kopieren</span></button>
       </div>
       <p id="nikCopyStatus" role="status"></p>
-      <a href="https://www.amazon.de/gc/redeem" target="_blank" rel="noopener noreferrer" style="color:#7a3422">Bei Amazon einlösen</a>
+      <p id="nikDemoNotice" hidden>VORSCHAU · Nur ein Testcode, kein echter Gutschein.</p>
+      <a id="nikRedeem" class="nik-action" href="https://www.amazon.de/gc/redeem" target="_blank" rel="noopener noreferrer">Bei Amazon einlösen ↗</a>
     </div>
     <p>Ich wünsche dir einen wunderschönen Nikolaustag und eine gesegnete Adventszeit.</p>
     <p style="font:italic 22px Georgia,serif">Dein Nikolaus 🎅</p>
@@ -205,7 +211,7 @@ function berlinDate(now=new Date()){
   new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now).forEach(part=>{if(part.type!=='literal') result[part.type]=Number(part.value);});
   return result;
 }
-// Türchen 6 uses Render's clock only, including in preview mode.
+// Normal access uses Render time. The local PIN preview shows demo vouchers only.
 const NIKOLAUS_OPEN_AT=Date.UTC(YEAR,11,6,5,0,0);
 let nikolausAllowed=false, nikolausRequest=null, nikolausTimer=null;
 function checkNikolausTime(){
@@ -236,8 +242,8 @@ function checkNikolausTime(){
 }
 function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
-  if(day===6)return nikolausAllowed;
   if(preview)return true;
+  if(day===6)return nikolausAllowed;
   const date=berlinDate(now);
   return date.year>YEAR || (date.year===YEAR && date.month===12 && date.day>=day);
 }
@@ -272,7 +278,7 @@ function showNotice(message){
 }
 async function tryOpen(door,element){
   if(opening||!viewer.hidden)return;
-  if(door.day===6&&!nikolausAllowed){
+  if(door.day===6&&!preview&&!nikolausAllowed){
     await checkNikolausTime();
     if(opening||!viewer.hidden)return;
   }
@@ -322,6 +328,8 @@ function nikStage(stage){
 }
 function nikReset(){
   nikSession++;nikData=null;nikSelectedName="";nikPersonalFinished=false;
+  document.getElementById("nikPreviewBanner").hidden=!preview;
+  document.getElementById("nikDemoNotice").hidden=true;
   document.getElementById("nikOpen").disabled=false;
   document.getElementById("nikOpen").textContent="Wachssiegel öffnen";
   document.getElementById("nikLetterError").textContent="";
@@ -331,12 +339,12 @@ function nikReset(){
   nikName.value='';nikError.textContent='';nikSubmit.disabled=false;nikSubmit.textContent='Meinen Brief finden ✉️';nikStage(nikEntry);
 }
 function showNikolausPost(){
-  if(currentDay!==6||!nikolausAllowed||!nikFinished||nikDialog.open)return;
+  if(currentDay!==6||!unlocked(6)||(!preview&&!nikFinished)||nikDialog.open)return;
   nikReset();nikDialog.showModal();nikName.focus();
 }
 function nikReady(){
-  if(currentDay!==6||!nikolausAllowed)return;
-  nikFinished=true;try{localStorage.setItem(nikFinishedKey,'1');}catch(_){}
+  if(currentDay!==6||!unlocked(6))return;
+  if(!preview){nikFinished=true;try{localStorage.setItem(nikFinishedKey,'1');}catch(_){}}
   nikButton.hidden=false;showNikolausPost();
 }
 function nikShowEnvelope(){
@@ -372,17 +380,28 @@ nikDialog.addEventListener('close',nikReset);
 document.getElementById('nikNext').addEventListener('click',nikPlayPersonal);
 document.getElementById('nikForm').addEventListener('submit',event=>{
   event.preventDefault();
-  if(currentDay!==6||!nikolausAllowed||!nikFinished)return;
+  if(currentDay!==6||!unlocked(6)||(!preview&&!nikFinished))return;
   const input=nikName.value.trim().toLowerCase();
   const name=Object.keys(nikPersonalClips).find(n=>n.toLowerCase()===input);
   if(!name){nikError.textContent='Der Nikolaus findet keinen Brief unter diesem Namen. Prüfe deinen Vornamen.';return;}
   nikError.textContent='';nikSelectedName=name;nikData=null;
   nikPlayPersonal();
 });
+function nikDisplayLetter(data,isDemo=false){
+  const name=nikSelectedName;
+  if(!data.ok||data.name!==name||typeof data.code!=='string'||!data.code)throw Error('invalid response');
+  nikData=data;
+  document.getElementById('nikSalutation').textContent=(name==='Martin'?'Lieber ':'Liebe ')+name+'!';
+  document.getElementById('nikMessage').textContent=nikMessages[name].replace(/^(Liebe|Lieber) [^,]+, /,'');
+  document.getElementById('nikCode').value=data.code;
+  document.getElementById('nikDemoNotice').hidden=!isDemo;
+  nikStage(nikLetter);document.getElementById('nikCopy').focus();
+}
 document.getElementById('nikOpen').addEventListener('click',async()=>{
   const button=document.getElementById('nikOpen'),error=document.getElementById('nikLetterError');
-  if(currentDay!==6||!nikolausAllowed||!nikPersonalFinished||!nikSelectedName||!nikDialog.open||button.disabled)return;
+  if(currentDay!==6||!unlocked(6)||!nikPersonalFinished||!nikSelectedName||!nikDialog.open||button.disabled)return;
   const name=nikSelectedName,session=nikSession;
+  if(preview){nikDisplayLetter({ok:true,name,code:"TEST-"+name.toUpperCase()+"-0000",amount:5},true);return;}
   button.disabled=true;button.textContent='Dein Brief wird geöffnet …';error.textContent='';
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   try{
@@ -392,12 +411,7 @@ document.getElementById('nikOpen').addEventListener('click',async()=>{
     if(!response.ok)throw Error('not ready');
     const data=await response.json();
     if(session!==nikSession||!nikDialog.open||name!==nikSelectedName)return;
-    if(!data.ok||data.name!==name||typeof data.code!=='string'||!data.code)throw Error('invalid response');
-    nikData=data;
-    document.getElementById('nikSalutation').textContent=(name==='Martin'?'Lieber ':'Liebe ')+name+'!';
-    document.getElementById('nikMessage').textContent=nikMessages[name].replace(/^(Liebe|Lieber) [^,]+, /,'');
-    document.getElementById('nikCode').value=data.code;
-    nikStage(nikLetter);document.getElementById('nikCopy').focus();
+    nikDisplayLetter(data);
   }catch(_err){if(session===nikSession&&nikDialog.open)error.textContent='Dein Brief ist gerade nicht erreichbar. Bitte versuche es noch einmal.';}
   finally{clearTimeout(timeout);if(session===nikSession){button.disabled=false;button.textContent='Wachssiegel öffnen';}}
 });
@@ -411,7 +425,8 @@ document.getElementById('nikCopy').addEventListener('click',async()=>{
 function openPage(day){
   if(!unlocked(day))return;
   currentDay=day;
-  nikButton.hidden=day!==6||!nikFinished;
+  nikButton.hidden=day!==6||(!preview&&!nikFinished);
+  nikButton.textContent=preview?"✉️ Nikolauspost direkt testen (Vorschau)":"✉️ Deine Nikolauspost erneut öffnen";
   resetDownload();
   const entry=DAYS[day-1];
   document.getElementById('door-date').textContent=day+'. Dezember '+YEAR;
@@ -485,14 +500,14 @@ document.getElementById('secretSettings').addEventListener('click',()=>{
   if(!viewer.hidden||opening||settingsDialog.open)return;
   settingsPin.value='';settingsError.textContent='';
   settingsOff.hidden=!preview;
-  settingsStatus.textContent=preview?(unlocked(6)?'Vorschau aktiv. Alle Türchen sind freigeschaltet.':'Vorschau aktiv. Türchen 6 bleibt bis zum 6. Dezember um 06:00 Uhr gesperrt.'):'Gib den PIN ein, um die Vorschau zu aktivieren.';
+  settingsStatus.textContent=preview?'Vorschau aktiv. Alle 24 Türchen sind freigeschaltet. Nikolauspost zeigt nur Testcodes.':'Gib den PIN ein, um die Vorschau zu aktivieren.';
   settingsDialog.showModal();settingsPin.focus();
 });
 document.getElementById('settingsForm').addEventListener('submit',event=>{
   event.preventDefault();
   if(settingsPin.value.trim()!=='123'){settingsError.textContent='Falscher PIN.';settingsPin.select();return;}
   preview=true;refreshDoors();settingsPin.value='';settingsDialog.close();
-  showNotice(unlocked(6)?'Vorschau aktiv: Alle 24 Türchen sind freigeschaltet.':'Vorschau aktiv: Türchen 6 öffnet erst am 6. Dezember um 06:00 Uhr.');
+  showNotice('Vorschau aktiv: Alle 24 Türchen sind offen. Nikolauspost mit Testcodes.');
 });
 document.getElementById('settingsCancel').addEventListener('click',()=>settingsDialog.close());
 settingsOff.addEventListener('click',()=>{
