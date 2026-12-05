@@ -103,6 +103,34 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 @media(max-width:350px){#nikCopy{padding-inline:7px}#nikCopy svg{display:none}}
 @keyframes nik-unfold{from{opacity:0;transform:translateY(12px) scaleY(.2);transform-origin:top}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#nikLetter{animation:none}}
+
+/* Nikolauspost — a traditional letter on softly aged stationery */
+#nikolausDialog:has(#nikLetter:not([hidden])){width:min(96vw,700px);padding:clamp(10px,2.4vw,25px);background:linear-gradient(145deg,#28221f,#131f2a);border-color:#bca476}
+#nikolausDialog:has(#nikLetter:not([hidden])) .nik-close{position:sticky;top:0;display:block;margin-left:auto;margin-bottom:5px;width:34px;height:34px;z-index:5;border-radius:50%;background:#272523;color:#fff4d6;line-height:30px}
+#nikLetter{position:relative;isolation:isolate;overflow:hidden;padding:clamp(23px,5.5vw,47px) clamp(18px,5.5vw,48px) clamp(24px,5vw,40px);border:1px solid #c8a878;border-radius:3px 8px 4px 5px;color:#473122;background:radial-gradient(ellipse at 2% 2%,#9f6b3430,transparent 35%),radial-gradient(ellipse at 100% 100%,#b07b3937,transparent 45%),repeating-linear-gradient(99deg,#95652a04 0px,#95652a04 1px,transparent 1px,transparent 5px),linear-gradient(112deg,#f7e9c9,#fffae9 44%,#f1dfb8);box-shadow:0 12px 35px #0007,inset 0 0 32px #9a622b20;text-align:left}
+#nikLetter::before{content:"";position:absolute;inset:9px;border:1px solid #b68b4b90;outline:1px solid #b68b4b40;outline-offset:3px;pointer-events:none;z-index:-1}
+.nik-letterhead{text-align:center;position:relative;border-bottom:1px solid #bd955d85;padding-bottom:16px;margin-bottom:22px}
+.nik-letterhead::after{content:"✦";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);color:#a67a39;background:#f9edcf;padding:0 9px;font-size:15px}
+.nik-letterhead .nik-emblem{display:block;width:126px;max-width:48%;height:44px;margin:0 auto 5px}
+.nik-letterhead .nik-office{font:600 10px/1.5 Georgia,serif;text-transform:uppercase;letter-spacing:.23em;color:#597049}
+#nikolausDialog #nikLetter h2{font:italic 400 clamp(29px,6.1vw,43px)/1.07 "Palatino Linotype",Palatino,Georgia,serif;color:#832f2c;margin:8px 0 7px;letter-spacing:-.03em}
+.nik-letterhead .nik-meta{font:italic 13px/1.45 Georgia,serif;color:#876644;letter-spacing:.035em;text-align:right;margin-top:18px}
+#nikolausDialog #nikLetter #nikSalutation{font:italic 600 clamp(21px,4.6vw,27px)/1.4 "Palatino Linotype",Palatino,Georgia,serif;color:#81352c;margin:0 0 16px}
+#nikLetter #nikMessage{white-space:pre-line;font:400 clamp(16px,3.8vw,20px)/1.66 "Palatino Linotype",Palatino,Georgia,serif;margin:0;color:#493423}
+.nik-signature{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 26px}
+.nik-signature small{display:block;color:#796044;font:italic 14px/1.5 Georgia,serif}
+.nik-signature strong{display:block;color:#78342b;font:italic 400 clamp(27px,6vw,35px)/1.2 "Brush Script MT","Segoe Script","Palatino Linotype",Georgia,serif;margin-top:5px}
+.nik-letter-seal{position:relative;flex:0 0 65px;aspect-ratio:1;border-radius:48% 52% 47% 53%;border:2px solid #b65b4c;background:radial-gradient(circle at 35% 25%,#b14b3a,#7f2729 72%);box-shadow:0 3px 6px #66372055,inset 0 0 0 5px #8f302e,inset 0 0 0 6px #db99756e;display:grid;place-items:center;color:#e0a57b;transform:rotate(-12deg);font:italic 34px Georgia,serif}
+#nikGift{position:relative;margin:0;padding:16px 12px 15px;border:1px dashed #b08a51;border-radius:3px;background:linear-gradient(115deg,#c59a4c13,#fffaf0a0 60%,#c59a4c18);color:#654a30;font-family:Georgia,serif}
+#nikGift .nik-enclosure{display:block;color:#846331;letter-spacing:.15em;font:600 10px/1.4 system-ui,sans-serif;text-transform:uppercase;margin-bottom:5px}
+#nikGift strong{font:400 36px/1.1 Georgia,serif;color:#89612b;margin:5px 0}
+#nikGift .nik-gift-title{font:italic 15px/1.5 Georgia,serif;color:#5a432b}
+#nikCode{background:#fffcf2;border-radius:4px}
+#nikCopy,#nikRedeem{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#81562c,#75352f);border-radius:5px}
+#nikCopyStatus:empty{min-height:0;margin:0}
+#nikRedeem{font-size:14px;margin-top:9px}
+#nikDemoNotice{font-family:system-ui,sans-serif;margin:8px 0}
+@media(max-width:380px){#nikLetter{padding:24px 17px} .nik-letter-seal{flex-basis:54px} #nikGift{padding:12px 7px} #nikCode{font-size:11px} }
 </style>
 </head>
 <body>
@@ -167,14 +195,30 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
     <p id="nikLetterError" role="status"></p>
   </div>
   <article id="nikLetter" hidden>
-    <div class="nik-meta">NIKOLAUSPOST · 6. DEZEMBER 2026</div>
-    <h2>Ein Brief vom Nikolaus</h2>
+    <header class="nik-letterhead">
+      <svg class="nik-emblem" viewBox="0 0 160 55" aria-hidden="true">
+        <g fill="none" stroke="#52684a" stroke-width="1.5" stroke-linecap="round">
+          <path d="M66 38Q35 40 7 12M94 38Q125 40 153 12"/>
+          <path d="M55 37L43 22M48 35L27 31M37 30L23 14M29 24L12 23M21 19L16 5M105 37L117 22M112 35L133 31M123 30L137 14M131 24L148 23M139 19L144 5"/>
+        </g>
+        <g fill="#8f392d"><circle cx="49" cy="24" r="3"/><circle cx="43" cy="20" r="2.6"/><circle cx="111" cy="24" r="3"/><circle cx="117" cy="20" r="2.6"/></g>
+        <path d="M80 2L83.5 15.5 97 19 83.5 22.5 80 36 76.5 22.5 63 19 76.5 15.5Z" fill="#ad8547"/>
+        <path d="M67 42Q80 49 93 42" stroke="#ad8547" fill="none"/>
+      </svg>
+      <div class="nik-office">Aus der Nikolauswerkstatt</div>
+      <h2>Ein Brief vom Nikolaus</h2>
+      <div class="nik-meta">Am Nikolaustag, den 6. Dezember 2026</div>
+    </header>
     <p id="nikSalutation"></p>
     <p id="nikMessage"></p>
+    <div class="nik-signature">
+      <div><small>Mit herzlichen Grüßen und Gottes Segen</small><strong>Dein Nikolaus</strong></div>
+      <span class="nik-letter-seal" aria-hidden="true">N</span>
+    </div>
     <div id="nikGift">
-      🎁 Eine kleine Überraschung
+      <span class="nik-enclosure">P. S. · Eine kleine Beilage für dich</span>
       <strong>5,00 €</strong>
-      Amazon-Gutschein
+      <span class="nik-gift-title">Ein Amazon-Gutschein – gönn dir etwas Schönes.</span>
       <div class="nik-code-row">
         <input id="nikCode" readonly aria-label="Dein Amazon-Gutscheincode">
         <button id="nikCopy" class="nik-action" type="button" aria-label="Amazon-Gutscheincode kopieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Kopieren</span></button>
@@ -183,8 +227,7 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
       <p id="nikDemoNotice" hidden>VORSCHAU · Nur ein Testcode, kein echter Gutschein.</p>
       <a id="nikRedeem" class="nik-action" href="https://www.amazon.de/gc/redeem" target="_blank" rel="noopener noreferrer">Bei Amazon einlösen ↗</a>
     </div>
-    <p>Ich wünsche dir einen wunderschönen Nikolaustag und eine gesegnete Adventszeit.</p>
-    <p style="font:italic 22px Georgia,serif">Dein Nikolaus 🎅</p>
+
   </article>
 </dialog>
 <script>
@@ -315,9 +358,9 @@ const nikFinishedKey='advent-nikolaus-film-finished-'+YEAR;
 let nikFinished=false,nikData=null,nikSession=0,nikSelectedName="",nikPersonalFinished=false;
 try{nikFinished=localStorage.getItem(nikFinishedKey)==='1';}catch(_){}
 const nikMessages=Object.freeze({
-  Janina:'Liebe Janina, heute möchte ich dir etwas schenken, das dir ein Lächeln ins Gesicht zaubert. Mit deinem Humor und deiner Art bringst du so viel Freude in die Familie. Vergiss nie, dass deine Zeit, dein Lachen und die kleinen gemeinsamen Augenblicke kostbarer sind als jedes Geschenk. Als kleinen Nikolausgruß habe ich dir außerdem etwas in diesen Brief gelegt.',
-  Petra:'Liebe Petra, zwischen all den Vorbereitungen, dem Weihnachtszauber und den vielen kleinen Dingen, die du für andere tust, darfst du heute einmal selbst beschenkt werden. Schön, dass es dich gibt und dass du mit deiner Wärme und deinem Humor unsere Weihnachtszeit bereicherst. Heute ist diese kleine Überraschung nur für dich.',
-  Martin:'Lieber Martin, sogar der Nikolaus braucht manchmal jemanden, der mit anpackt, gute Laune mitbringt und das Leben nicht immer zu ernst nimmt. Deshalb habe ich heute einen ganz besonderen Gruß für dich dabei. Gönn dir etwas Schönes und denk daran: Die besten Geschenke sind die Menschen, mit denen wir unsere Zeit teilen.'
+  "Janina": "Wenn ich in diesen Tagen meine Briefe schreibe, denke ich darüber nach, was Weihnachten wirklich besonders macht. Es sind nicht die großen Geschenke, sondern die Menschen, mit denen wir lachen, Erinnerungen sammeln und einfach wir selbst sein dürfen.\n\nIch wünsche dir, dass du dir deinen Humor und deine Freude am Leben bewahrst. Und dass du auch in den Tagen, an denen nicht alles nach Plan läuft, Menschen an deiner Seite hast, die dich auffangen und dir ein Lächeln schenken.\n\nMöge Gott dir in dieser Adventszeit immer wieder kleine Lichtblicke schenken. Und weil man sich manchmal auch selbst eine Freude machen darf, habe ich dir eine Kleinigkeit in diesen Brief gelegt.",
+  "Petra": "Manche Geschenke werden in glänzendes Papier gewickelt. Andere erkennt man erst, wenn man genauer hinschaut: ein offenes Ohr, ein herzliches Lachen, ein liebevolles Wort oder die Zeit, die jemand für andere freihält.\n\nHeute möchte ich dich daran erinnern, dass du nicht immer nur an andere denken musst. Auch du darfst dich zurücklehnen, dich beschenken lassen und die kleinen Freuden dieser besonderen Zeit genießen. Denn du bist wertvoll, ganz unabhängig davon, was du für andere tust.\n\nIch wünsche dir von Herzen eine Adventszeit voller Wärme, schöner Begegnungen und Gottes Segen. Und damit du heute auch ein bisschen an dich denkst, habe ich dir eine kleine Überraschung beigelegt.",
+  "Martin": "Heute Morgen, als ich in meiner Werkstatt den letzten Brief schrieb, musste ich an dich denken. Weihnachten erinnert uns daran, dass die schönsten Dinge im Leben keinen großen Preis haben: ein ehrliches Lachen, ein guter gemeinsamer Moment und Menschen, bei denen man sich zu Hause fühlt.\n\nIch wünsche dir, dass du zwischen all den Aufgaben des Alltags immer wieder Zeit für genau diese Dinge findest. Dass du mit Freude auf das zurückblicken kannst, was war, und mit Zuversicht auf alles, was noch vor dir liegt. Und dass du niemals vergisst, wie wertvoll es ist, einfach da zu sein.\n\nMöge Gott dich und die Menschen, die dir am Herzen liegen, behüten und euch eine gesegnete Weihnachtszeit schenken. Für heute habe ich dir noch eine kleine Überraschung beigelegt. Sie soll dich daran erinnern, dass auch du dir ruhig einmal selbst etwas Gutes tun darfst."
 });
 // Each recipient has one individual film, followed by their own Nikolausbrief.
 const nikPersonalClips=Object.freeze({Janina:"Janina.mp4",Petra:"Petra.mp4",Martin:"Martin.mp4"});
@@ -392,7 +435,7 @@ function nikDisplayLetter(data,isDemo=false){
   if(!data.ok||data.name!==name||typeof data.code!=='string'||!data.code)throw Error('invalid response');
   nikData=data;
   document.getElementById('nikSalutation').textContent=(name==='Martin'?'Lieber ':'Liebe ')+name+'!';
-  document.getElementById('nikMessage').textContent=nikMessages[name].replace(/^(Liebe|Lieber) [^,]+, /,'');
+  document.getElementById('nikMessage').textContent=nikMessages[name];
   document.getElementById('nikCode').value=data.code;
   document.getElementById('nikDemoNotice').hidden=!isDemo;
   nikStage(nikLetter);document.getElementById('nikCopy').focus();
