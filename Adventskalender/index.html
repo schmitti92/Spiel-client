@@ -266,6 +266,8 @@ function berlinDate(now=new Date()){
 }
 // Normal access uses Render time. The local PIN preview shows demo vouchers only.
 const NIKOLAUS_OPEN_AT=Date.UTC(YEAR,11,6,5,0,0);
+// Door 19 opens at 18:00 CET (17:00 UTC) on 19 December.
+const DOOR_19_OPEN_AT=Date.UTC(YEAR,11,19,17,0,0);
 let nikolausAllowed=false, nikolausRequest=null, nikolausTimer=null;
 function checkNikolausTime(){
   if(nikolausAllowed)return Promise.resolve(true);
@@ -297,6 +299,7 @@ function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
   if(preview)return true;
   if(day===6)return nikolausAllowed;
+  if(day===19)return now.getTime()>=DOOR_19_OPEN_AT;
   const date=berlinDate(now);
   return date.year>YEAR || (date.year===YEAR && date.month===12 && date.day>=day);
 }
@@ -321,7 +324,7 @@ function refreshDoors(){
   hotspotElements.forEach(element=>{
     const day=Number(element.dataset.day), allowed=unlocked(day);
     element.classList.toggle('locked',!allowed);
-    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember${day===6?' um 06:00 Uhr':''}`);
+    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember${day===6?' um 06:00 Uhr':day===19?' um 18:00 Uhr':''}`);
   });
 }
 function showNotice(message){
@@ -338,7 +341,7 @@ async function tryOpen(door,element){
   if(!unlocked(door.day)){
     element.classList.remove('shake');void element.getBoundingClientRect();element.classList.add('shake');
     setTimeout(()=>element.classList.remove('shake'),370);
-    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
+    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':door.day===19?'🎄 Dieses Türchen öffnet sich am 19. Dezember erst um 18:00 Uhr. Freut euch auf die Überraschung!':`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
     return;
   }
   opening=true; openingElement=element;
