@@ -144,7 +144,7 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
   <form id="settingsForm">
     <h2 id="settingsTitle">Vorschau-Einstellungen</h2>
-    <p id="settingsStatus">Gib den PIN ein, um alle Türchen zu öffnen.</p>
+    <p id="settingsStatus">Gib den PIN ein, um die Vorschau zu aktivieren. Türchen 19 bleibt bis 18 Uhr gesperrt.</p>
     <input id="settingsPin" type="password" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="PIN" placeholder="•••">
     <p id="settingsError" role="alert"></p>
     <div class="settings-actions">
@@ -264,16 +264,16 @@ function berlinDate(now=new Date()){
   new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now).forEach(part=>{if(part.type!=='literal') result[part.type]=Number(part.value);});
   return result;
 }
-// Normal access uses Render time. The local PIN preview shows demo vouchers only.
+// Special release times are validated against Render's server clock.
 const NIKOLAUS_OPEN_AT=Date.UTC(YEAR,11,6,5,0,0);
-// Door 19 opens at 18:00 CET (17:00 UTC) on 19 December.
-const DOOR_19_OPEN_AT=Date.UTC(YEAR,11,19,17,0,0);
-let nikolausAllowed=false, nikolausRequest=null, nikolausTimer=null;
-function checkNikolausTime(){
-  if(nikolausAllowed)return Promise.resolve(true);
-  if(nikolausRequest)return nikolausRequest;
-  clearTimeout(nikolausTimer);
-  nikolausRequest=(async()=>{
+const DOOR_19_OPEN_AT=Date.UTC(YEAR,11,19,17,0,0); // 18:00 CET
+const DOOR_19_NOTICE='🎄 Dieses Türchen öffnet sich erst um 18:00 Uhr. Freut euch auf die Überraschung!';
+let nikolausAllowed=false, door19Allowed=false, specialTimeRequest=null, specialTimeTimer=null;
+function checkSpecialDoorTime(){
+  if(nikolausAllowed&&door19Allowed)return Promise.resolve();
+  if(specialTimeRequest)return specialTimeRequest;
+  clearTimeout(specialTimeTimer);
+  specialTimeRequest=(async()=>{
     let retryIn=60000;
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),10000);
@@ -282,24 +282,26 @@ function checkNikolausTime(){
       if(!response.ok)throw new Error('Serverzeit nicht verfügbar');
       const data=await response.json();
       if(data.ok!==true||typeof data.ts!=='number'||!Number.isFinite(data.ts))throw new Error('Ungültige Serverzeit');
-      nikolausAllowed=data.ts>=NIKOLAUS_OPEN_AT;
-      retryIn=Math.max(500,Math.min(60000,NIKOLAUS_OPEN_AT-data.ts));
-    }catch(_err){nikolausAllowed=false;}
+      nikolausAllowed=nikolausAllowed||data.ts>=NIKOLAUS_OPEN_AT;
+      door19Allowed=door19Allowed||data.ts>=DOOR_19_OPEN_AT;
+      const nextRelease=!nikolausAllowed?NIKOLAUS_OPEN_AT:DOOR_19_OPEN_AT;
+      retryIn=Math.max(500,Math.min(60000,nextRelease-data.ts));
+    }catch(_err){/* Fail closed until server time confirms a release. */}
     finally{
       clearTimeout(timeout);
-      nikolausRequest=null;
+      specialTimeRequest=null;
       refreshDoors();
-      if(!nikolausAllowed)nikolausTimer=setTimeout(checkNikolausTime,retryIn);
+      if(!nikolausAllowed||!door19Allowed)specialTimeTimer=setTimeout(checkSpecialDoorTime,retryIn);
     }
-    return nikolausAllowed;
   })();
-  return nikolausRequest;
+  return specialTimeRequest;
 }
 function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
+  // Door 19 cannot be opened early, including in PIN preview mode.
+  if(day===19)return door19Allowed;
   if(preview)return true;
   if(day===6)return nikolausAllowed;
-  if(day===19)return now.getTime()>=DOOR_19_OPEN_AT;
   const date=berlinDate(now);
   return date.year>YEAR || (date.year===YEAR && date.month===12 && date.day>=day);
 }
@@ -334,14 +336,18 @@ function showNotice(message){
 }
 async function tryOpen(door,element){
   if(opening||!viewer.hidden)return;
-  if(door.day===6&&!preview&&!nikolausAllowed){
-    await checkNikolausTime();
+  if((door.day===6&&!preview&&!nikolausAllowed)||(door.day===19&&!door19Allowed)){
+    if(door.day===19)showNotice(DOOR_19_NOTICE);
+    await checkSpecialDoorTime();
     if(opening||!viewer.hidden)return;
+    if(door.day===19&&door19Allowed){
+      clearTimeout(noticeTimer);document.getElementById('door-notice').hidden=true;
+    }
   }
   if(!unlocked(door.day)){
     element.classList.remove('shake');void element.getBoundingClientRect();element.classList.add('shake');
     setTimeout(()=>element.classList.remove('shake'),370);
-    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':door.day===19?'🎄 Dieses Türchen öffnet sich am 19. Dezember erst um 18:00 Uhr. Freut euch auf die Überraschung!':`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
+    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':door.day===19?DOOR_19_NOTICE:`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
     return;
   }
   opening=true; openingElement=element;
@@ -596,23 +602,23 @@ document.getElementById('secretSettings').addEventListener('click',()=>{
   if(!viewer.hidden||opening||settingsDialog.open)return;
   settingsPin.value='';settingsError.textContent='';
   settingsOff.hidden=!preview;
-  settingsStatus.textContent=preview?'Vorschau aktiv. Alle 24 Türchen sind freigeschaltet. Nikolauspost zeigt nur Testcodes.':'Gib den PIN ein, um die Vorschau zu aktivieren.';
+  settingsStatus.textContent=preview?'Vorschau aktiv. Türchen 19 bleibt bis zur Freigabe um 18 Uhr gesperrt. Nikolauspost zeigt nur Testcodes.':'Gib den PIN ein, um die Vorschau zu aktivieren.';
   settingsDialog.showModal();settingsPin.focus();
 });
 document.getElementById('settingsForm').addEventListener('submit',event=>{
   event.preventDefault();
   if(settingsPin.value.trim()!=='123'){settingsError.textContent='Falscher PIN.';settingsPin.select();return;}
   preview=true;refreshDoors();settingsPin.value='';settingsDialog.close();
-  showNotice('Vorschau aktiv: Alle 24 Türchen sind offen. Nikolauspost mit Testcodes.');
+  showNotice('Vorschau aktiv: Türchen 19 öffnet erst um 18 Uhr. Nikolauspost mit Testcodes.');
 });
 document.getElementById('settingsCancel').addEventListener('click',()=>settingsDialog.close());
 settingsOff.addEventListener('click',()=>{
   preview=false;refreshDoors();settingsDialog.close();
   showNotice('Vorschau beendet: Die tägliche Freischaltung ist wieder aktiv.');
 });
-createDoors();refreshDoors();checkNikolausTime();
-window.addEventListener('focus',()=>{refreshDoors();checkNikolausTime();});
-document.addEventListener('visibilitychange',()=>{refreshDoors();if(!document.hidden)checkNikolausTime();});
+createDoors();refreshDoors();checkSpecialDoorTime();
+window.addEventListener('focus',()=>{refreshDoors();checkSpecialDoorTime();});
+document.addEventListener('visibilitychange',()=>{refreshDoors();if(!document.hidden)checkSpecialDoorTime();});
 setInterval(refreshDoors,60000);
 </script>
 </body></html>
