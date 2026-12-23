@@ -144,7 +144,7 @@ body.debug .door-hotspot { stroke:#00fcd9bb; stroke-width:4; fill:#00fff722; }
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
   <form id="settingsForm">
     <h2 id="settingsTitle">Vorschau-Einstellungen</h2>
-    <p id="settingsStatus">Gib den PIN ein, um die Vorschau zu aktivieren. Türchen 19 bleibt bis 18 Uhr gesperrt.</p>
+    <p id="settingsStatus">Gib den PIN ein, um die Vorschau zu aktivieren. Türchen 24 bleibt bis zum 24. Dezember um 18 Uhr gesperrt.</p>
     <input id="settingsPin" type="password" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="PIN" placeholder="•••">
     <p id="settingsError" role="alert"></p>
     <div class="settings-actions">
@@ -267,10 +267,12 @@ function berlinDate(now=new Date()){
 // Special release times are validated against Render's server clock.
 const NIKOLAUS_OPEN_AT=Date.UTC(YEAR,11,6,5,0,0);
 const DOOR_19_OPEN_AT=Date.UTC(YEAR,11,19,17,0,0); // 18:00 CET
+const DOOR_24_OPEN_AT=Date.UTC(YEAR,11,24,17,0,0); // 24. Dezember, 18:00 CET
+const DOOR_24_NOTICE='🎄 Türchen 24 öffnet sich am 24. Dezember erst um 18:00 Uhr. Freut euch auf die Überraschung!';
 const DOOR_19_NOTICE='🎄 Dieses Türchen öffnet sich erst um 18:00 Uhr. Freut euch auf die Überraschung!';
-let nikolausAllowed=false, door19Allowed=false, specialTimeRequest=null, specialTimeTimer=null;
+let nikolausAllowed=false, door19Allowed=false, door24Allowed=false, specialTimeRequest=null, specialTimeTimer=null;
 function checkSpecialDoorTime(){
-  if(nikolausAllowed&&door19Allowed)return Promise.resolve();
+  if(nikolausAllowed&&door19Allowed&&door24Allowed)return Promise.resolve();
   if(specialTimeRequest)return specialTimeRequest;
   clearTimeout(specialTimeTimer);
   specialTimeRequest=(async()=>{
@@ -284,22 +286,24 @@ function checkSpecialDoorTime(){
       if(data.ok!==true||typeof data.ts!=='number'||!Number.isFinite(data.ts))throw new Error('Ungültige Serverzeit');
       nikolausAllowed=nikolausAllowed||data.ts>=NIKOLAUS_OPEN_AT;
       door19Allowed=door19Allowed||data.ts>=DOOR_19_OPEN_AT;
-      const nextRelease=!nikolausAllowed?NIKOLAUS_OPEN_AT:DOOR_19_OPEN_AT;
+      door24Allowed=door24Allowed||data.ts>=DOOR_24_OPEN_AT;
+      const nextRelease=!nikolausAllowed?NIKOLAUS_OPEN_AT:!door19Allowed?DOOR_19_OPEN_AT:DOOR_24_OPEN_AT;
       retryIn=Math.max(500,Math.min(60000,nextRelease-data.ts));
     }catch(_err){/* Fail closed until server time confirms a release. */}
     finally{
       clearTimeout(timeout);
       specialTimeRequest=null;
       refreshDoors();
-      if(!nikolausAllowed||!door19Allowed)specialTimeTimer=setTimeout(checkSpecialDoorTime,retryIn);
+      if(!nikolausAllowed||!door19Allowed||!door24Allowed)specialTimeTimer=setTimeout(checkSpecialDoorTime,retryIn);
     }
   })();
   return specialTimeRequest;
 }
 function unlocked(day, now=new Date()){
   if(!Number.isInteger(day)||day<1||day>24)return false;
-  // Door 19 cannot be opened early, including in PIN preview mode.
+  // Doors 19 and 24 cannot be opened early, including in PIN preview mode.
   if(day===19)return door19Allowed;
+  if(day===24)return door24Allowed;
   if(preview)return true;
   if(day===6)return nikolausAllowed;
   const date=berlinDate(now);
@@ -326,7 +330,7 @@ function refreshDoors(){
   hotspotElements.forEach(element=>{
     const day=Number(element.dataset.day), allowed=unlocked(day);
     element.classList.toggle('locked',!allowed);
-    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember${day===6?' um 06:00 Uhr':day===19?' um 18:00 Uhr':''}`);
+    element.setAttribute('aria-label',allowed?`Türchen ${day} öffnen`:`Türchen ${day}, ab ${day}. Dezember${day===6?' um 06:00 Uhr':(day===19||day===24)?' um 18:00 Uhr':''}`);
   });
 }
 function showNotice(message){
@@ -336,18 +340,19 @@ function showNotice(message){
 }
 async function tryOpen(door,element){
   if(opening||!viewer.hidden)return;
-  if((door.day===6&&!preview&&!nikolausAllowed)||(door.day===19&&!door19Allowed)){
+  if((door.day===6&&!preview&&!nikolausAllowed)||(door.day===19&&!door19Allowed)||(door.day===24&&!door24Allowed)){
     if(door.day===19)showNotice(DOOR_19_NOTICE);
+    if(door.day===24)showNotice(DOOR_24_NOTICE);
     await checkSpecialDoorTime();
     if(opening||!viewer.hidden)return;
-    if(door.day===19&&door19Allowed){
+    if((door.day===19&&door19Allowed)||(door.day===24&&door24Allowed)){
       clearTimeout(noticeTimer);document.getElementById('door-notice').hidden=true;
     }
   }
   if(!unlocked(door.day)){
     element.classList.remove('shake');void element.getBoundingClientRect();element.classList.add('shake');
     setTimeout(()=>element.classList.remove('shake'),370);
-    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':door.day===19?DOOR_19_NOTICE:`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
+    showNotice(door.day===6?'Türchen 6 öffnet am 6. Dezember um 06:00 Uhr (Serverzeit). Falls der Server nicht erreichbar ist, versuche es erneut.':door.day===19?DOOR_19_NOTICE:door.day===24?DOOR_24_NOTICE:`Dieses Türchen öffnet sich am ${door.day}. Dezember.`);
     return;
   }
   opening=true; openingElement=element;
@@ -602,14 +607,14 @@ document.getElementById('secretSettings').addEventListener('click',()=>{
   if(!viewer.hidden||opening||settingsDialog.open)return;
   settingsPin.value='';settingsError.textContent='';
   settingsOff.hidden=!preview;
-  settingsStatus.textContent=preview?'Vorschau aktiv. Türchen 19 bleibt bis zur Freigabe um 18 Uhr gesperrt. Nikolauspost zeigt nur Testcodes.':'Gib den PIN ein, um die Vorschau zu aktivieren.';
+  settingsStatus.textContent=preview?'Vorschau aktiv. Türchen 24 bleibt bis zum 24. Dezember um 18 Uhr gesperrt. Nikolauspost zeigt nur Testcodes.':'Gib den PIN ein, um die Vorschau zu aktivieren.';
   settingsDialog.showModal();settingsPin.focus();
 });
 document.getElementById('settingsForm').addEventListener('submit',event=>{
   event.preventDefault();
   if(settingsPin.value.trim()!=='123'){settingsError.textContent='Falscher PIN.';settingsPin.select();return;}
   preview=true;refreshDoors();settingsPin.value='';settingsDialog.close();
-  showNotice('Vorschau aktiv: Türchen 19 öffnet erst um 18 Uhr. Nikolauspost mit Testcodes.');
+  showNotice('Vorschau aktiv: Türchen 24 öffnet am 24. Dezember erst um 18 Uhr. Nikolauspost mit Testcodes.');
 });
 document.getElementById('settingsCancel').addEventListener('click',()=>settingsDialog.close());
 settingsOff.addEventListener('click',()=>{
