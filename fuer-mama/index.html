@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#172e28">
+<title>Für Mama – Zeit, die uns gehört</title>
+<style>
+:root{color-scheme:light;--green:#172e28;--green-deep:#10231f;--cream:#fff8eb;--gold:#e5c181;--ink:#24362d;--muted:#6d766c}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;min-height:100svh;color:var(--cream);font-family:Georgia,"Times New Roman",serif;background:radial-gradient(ellipse at 70% 8%,#405547 0,transparent 52%),linear-gradient(155deg,#1d382e,#0c211d 75%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(circle,#f7d99d 0 1px,transparent 1.8px),radial-gradient(circle,#ffe9b7 0 1px,transparent 2.2px);background-size:95px 115px,171px 157px;background-position:13px 10px,41px 71px;mask-image:linear-gradient(black,transparent 90%)}
+main{width:min(1080px,100%);margin:auto;padding:clamp(20px,5vw,62px);position:relative}
+.header{display:flex;align-items:center;justify-content:center;gap:14px;font:600 11px/1.5 system-ui,sans-serif;letter-spacing:.23em;text-transform:uppercase;color:#f2d9a7;margin:5px 0 34px}
+.header:before,.header:after{content:"";width:38px;height:1px;background:#d7b97e80}
+.hero{min-height:550px;display:grid;grid-template-columns:1.04fr .96fr;align-items:center;border:1px solid #dfc0875c;border-radius:26px;overflow:hidden;background:linear-gradient(130deg,#ffffff06,#ffffff00 60%);box-shadow:0 24px 85px #0004}
+.copy{padding:clamp(30px,5vw,64px);position:relative;z-index:1}
+.kicker{font:600 12px/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.15em;color:var(--gold);margin:0 0 16px}
+h1,h2,p{margin:0}h1{font-weight:400;font-size:clamp(47px,7vw,86px);letter-spacing:-.06em;line-height:.98}h1 em{display:block;color:#e9c88d;font-weight:400}
+.lead{max-width:29em;margin:26px 0 10px;font-size:clamp(18px,2vw,22px);line-height:1.6;color:#f9f0e2}
+.note{font-size:15px;line-height:1.6;color:#cfdbce;margin-bottom:28px}
+button,.button{font:650 16px/1.3 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:17px 24px;min-height:54px;border:0;border-radius:100px;background:#f0d39d;color:#20392e;cursor:pointer;text-decoration:none;box-shadow:0 8px 26px #0003;transition:background .2s,transform .2s}
+button:hover,.button:hover{background:#ffe5b6;transform:translateY(-2px)}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:5px}
+.visual{min-height:390px;display:flex;align-items:center;justify-content:center;align-self:stretch;position:relative;isolation:isolate;background:radial-gradient(ellipse at center,#a78b5140 0,transparent 64%)}
+.halo{position:absolute;width:min(78%,340px);aspect-ratio:1;border:1px solid #e5c18139;border-radius:50%;box-shadow:0 0 0 25px #e5c1810c,0 0 0 50px #e5c18108}
+.gift{width:218px;height:255px;position:relative;filter:drop-shadow(0 35px 22px #0006);transform:rotate(-8deg) translateY(28px)}
+.gift-box{position:absolute;left:8px;top:104px;width:202px;height:145px;border-radius:3px 3px 9px 9px;background:linear-gradient(115deg,#c06350,#8f3832 70%,#752c2e);box-shadow:inset 0 1px #e8997890,inset 0 -12px 24px #52202155;background-image:repeating-linear-gradient(45deg,transparent 0 15px,#ffffff06 15px 16px),linear-gradient(115deg,#c06350,#8f3832 70%,#752c2e)}
+.gift-box:after,.gift-lid:after{content:"";position:absolute;left:43%;top:0;width:16%;height:100%;background:linear-gradient(90deg,#ac7c35,#f1d69b 27%,#fbe6b2 54%,#b07d37);box-shadow:2px 0 8px #0002}
+.gift-lid{position:absolute;left:0;right:0;top:77px;height:46px;background:linear-gradient(115deg,#d4785d,#aa4940 65%,#8c3832);border-radius:8px 8px 4px 4px;box-shadow:0 7px 10px #0004,inset 0 1px #ffd0a790}
+.bow{position:absolute;top:24px;left:calc(50% - 64px);width:128px;height:58px}.bow:before,.bow:after{content:"";position:absolute;width:61px;height:43px;top:8px;border:12px solid #e3b970;border-radius:70% 100% 10% 100%;transform:rotate(21deg);box-shadow:inset 3px 2px 3px #9f6a31,0 3px 4px #0003}.bow:after{right:0;transform:scaleX(-1) rotate(21deg)}.knot{position:absolute;top:43px;left:50%;width:26px;height:27px;border-radius:6px;transform:translateX(-50%);background:linear-gradient(125deg,#f8e2ae,#c08d44);z-index:1}
+.tag{position:absolute;z-index:2;right:-21px;top:113px;background:#f4e3bf;color:#764b37;padding:11px 15px;font-size:17px;border-radius:4px;transform:rotate(19deg);box-shadow:1px 5px 10px #0003}.tag:before{content:"";position:absolute;top:-25px;left:10px;height:30px;width:12px;border:1px solid #ebc981;border-radius:50%;transform:rotate(-18deg)}
+.signature{margin:22px 0 0;font-size:15px;color:#d4dfd0;font-style:italic}
+.film{margin-top:24px;border:1px solid #e5c18150;border-radius:22px;background:#fcf4e5;color:var(--ink);padding:clamp(18px,4vw,36px);box-shadow:0 20px 70px #0004}
+.film h2{font-size:clamp(28px,5vw,45px);font-weight:400;letter-spacing:-.045em;margin-bottom:8px}.film .sub{font:400 15px/1.5 system-ui,sans-serif;color:var(--muted);margin:0 0 20px}
+.player{background:#111;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+video{display:block;width:100%;height:100%;object-fit:contain;background:#111}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}.actions button{background:#244537;color:white;box-shadow:none;padding:12px 18px;font-size:14px;min-height:44px}.actions a{color:#344d3e;font:500 14px/1.5 system-ui,sans-serif;text-underline-offset:3px}
+#status{font:400 14px/1.5 system-ui,sans-serif;color:#6b4e3a;margin-top:12px}
+#after{margin-top:24px;text-align:center;padding:clamp(24px,5vw,42px);border:1px solid #e5c18180;border-radius:16px;background:#f5e6ca}
+#after .heart{font-size:26px;color:#a64e43}#after h2{font-size:clamp(26px,4vw,39px);margin:8px 0 12px}#after p{max-width:36em;margin:auto;line-height:1.65;font-size:18px}#after .from{margin-top:16px;font-style:italic;color:#536447}
+footer{text-align:center;font-size:14px;line-height:1.5;color:#c5d3c3;padding:30px 8px 4px}
+[hidden]{display:none!important}
+@media(max-width:700px){main{padding:20px 14px 28px}.header{margin-bottom:20px}.hero{grid-template-columns:1fr;min-height:0;border-radius:20px}.copy{padding:32px 25px 22px;text-align:center}.lead{margin:20px auto 10px}.note{margin-bottom:23px}.visual{grid-row:1;min-height:235px;max-height:250px}.gift{transform:rotate(-8deg) scale(.73) translateY(8px)}.halo{width:190px;box-shadow:0 0 0 16px #e5c1810c,0 0 0 32px #e5c18108}h1{font-size:clamp(43px,11vw,64px)}.signature{margin-top:16px}.film{border-radius:16px}.actions{gap:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="header">Weihnachten 2026</header>
+<section class="hero" aria-labelledby="heading">
+ <div class="copy">
+  <p class="kicker">Für die beste Mama</p>
+  <h1 id="heading">Zeit, die uns <em>gehört.</em></h1>
+  <p class="lead">Liebe Mama, dieses Jahr wartet ein Geschenk auf dich, das man nicht einfach in Geschenkpapier einpacken kann.</p>
+  <p class="note">Mach es dir gemütlich, dreh den Ton auf und lass dich überraschen.</p>
+  <button id="open" type="button" aria-controls="film" aria-expanded="false">Geschenk öffnen <span aria-hidden="true">✦</span></button>
+  <p class="signature">Von Herzen, Christoph &amp; Vanessa</p>
+ </div>
+ <div class="visual" aria-hidden="true">
+  <div class="halo"></div>
+  <div class="gift"><div class="bow"></div><div class="knot"></div><div class="gift-box"></div><div class="gift-lid"></div><div class="tag">Für Mama</div></div>
+ </div>
+</section>
+<section class="film" id="film" aria-labelledby="film-title" hidden>
+ <h2 id="film-title" tabindex="-1">Deine Überraschung</h2>
+ <p class="sub">Ein Film nur für dich.</p>
+ <div class="player">
+  <video id="video" controls playsinline preload="none" src="../Zeit_die_uns_gehoert_Weihnachtsgeschenk_Mama_unter25MB.mp4" aria-label="Weihnachtsgeschenk für Mama">Dein Browser unterstützt das Video nicht.</video>
+ </div>
+ <div class="actions"><button type="button" id="again">↻ Von vorne ansehen</button><a href="../Zeit_die_uns_gehoert_Weihnachtsgeschenk_Mama_unter25MB.mp4" target="_blank" rel="noopener">Video direkt öffnen</a></div>
+ <p id="status" role="status" aria-live="polite" hidden></p>
+ <div id="after" hidden>
+  <div class="heart" aria-hidden="true">♥</div>
+  <h2>Auf viele weitere Erinnerungen.</h2>
+  <p>Wir freuen uns auf die Zeit, die vor uns liegt. Denn die schönsten Geschenke sind die Momente, die wir miteinander verbringen.</p>
+  <p class="from">Wir haben dich lieb!<br>Christoph &amp; Vanessa</p>
+ </div>
+</section>
+<noscript><p style="text-align:center;margin:20px"><a class="button" href="../Zeit_die_uns_gehoert_Weihnachtsgeschenk_Mama_unter25MB.mp4">Geschenkvideo ansehen</a></p></noscript>
+<footer>Mit Liebe gemacht. Für dich.</footer>
+</main>
+<script>
+(()=>{const open=document.getElementById('open'),film=document.getElementById('film'),video=document.getElementById('video'),status=document.getElementById('status'),after=document.getElementById('after');
+function message(s){status.textContent=s;status.hidden=!s}
+function play(){message('');const p=video.play();if(p&&p.catch)p.catch(()=>message('Tippe auf das Wiedergabesymbol im Video, um den Film zu starten.'))}
+open.addEventListener('click',()=>{film.hidden=false;open.setAttribute('aria-expanded','true');open.firstChild.textContent='Zur Überraschung ';play();film.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});document.getElementById('film-title').focus({preventScroll:true})});
+document.getElementById('again').addEventListener('click',()=>{video.currentTime=0;play()});
+video.addEventListener('playing',()=>message(''));video.addEventListener('error',()=>message('Das Video konnte nicht geladen werden. Versuche es über „Video direkt öffnen“ erneut.'));
+video.addEventListener('ended',()=>{after.hidden=false;after.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})});
+})();
+</script>
+</body>
+</html>
